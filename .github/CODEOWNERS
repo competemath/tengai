@@ -1,1 +1,16 @@
-* @mikael-bashir
+# Standard content (Tengai/ cones, TengaiSolver.lean, data/, tawatur/, cones.toml, docs/, ordinary tools & tests)
+# carries no owner so PRs flow directly once blocking ci, guard, and approval checks pass.
+# Sensitive paths (CI workflows, CODEOWNERS, release barrier, soundness/canon/replay/lens-check/layout gates, build/toolchain config, and tests)
+# are owned solely by @mikaelbashir14096545 (never @mikael-bashir, which agents may drive).
+/.github/                       @mikaelbashir14096545
+/release-guard.toml             @mikaelbashir14096545
+/tools/release_guard.py         @mikaelbashir14096545
+/tools/release-ruleset.json     @mikaelbashir14096545
+/tests/test_release_guard.py    @mikaelbashir14096545
+/TengaiCanon.lean               @mikaelbashir14096545
+/TengaiReplay.lean              @mikaelbashir14096545
+/TengaiLensCheck.lean           @mikaelbashir14096545
+/tools/check_layout.py          @mikaelbashir14096545
+/conventions.toml               @mikaelbashir14096545
+/lakefile.toml                  @mikaelbashir14096545
+/lean-toolchain                 @mikaelbashir14096545

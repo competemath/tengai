@@ -1,0 +1,16 @@
+{
+  "id": "s4.2h2v.s9.a1b2c3d4e504",
+  "primary": "Tengai.Algebra.sum_two_sq_double_mul_to_four",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SumFourAdd.sum_two_sq_double_mul_to_four",
+      "method": "Direct 4-square decomposition m*n + m*n via sum_two_sq_add_to_four"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SumFourTwoWitness.sum_two_sq_double_mul_to_four",
+      "method": "Constant witness SumTwoSq 2 chained with associative sum_two_sq_mul"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "eq.0h1v.s7.a1b2c3d4e505",
+  "name": "Tengai.Combinatorics.nicomachus_cube_sum",
+  "module": "Tengai.Combinatorics.Sums",
+  "topic": "Combinatorics",
+  "tier": "pillar",
+  "promoted_from": [
+    "Tengoku v2.0.0 compfiles:nicomachus",
+    "Tengoku v2.0.0 prove2me-040:Nicomachuss_Theorem"
+  ]
+}

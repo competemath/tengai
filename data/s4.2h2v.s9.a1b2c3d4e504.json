@@ -1,0 +1,11 @@
+{
+  "id": "s4.2h2v.s9.a1b2c3d4e504",
+  "name": "Tengai.Algebra.sum_two_sq_double_mul_to_four",
+  "module": "Tengai.Algebra.Gaussian",
+  "topic": "Algebra",
+  "tier": "pillar",
+  "promoted_from": [
+    "Tengoku v2.0.0 mathlib-algebra:sq_add_sq_mul_sq_add_sq",
+    "Tengoku v2.0.0 competemath:sum_two_squares_5_2026"
+  ]
+}

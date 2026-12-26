@@ -1,0 +1,11 @@
+{
+  "id": "cop.0h1v.s6.a1b2c3d4e506",
+  "primary": "Tengai.Combinatorics.fib_coprime_succ",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.FibCassini.fib_coprime_succ",
+      "method": "Cassini's identity on Int combined with coprime_of_common_dvd_one"
+    }
+  ]
+}

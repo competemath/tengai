@@ -17,6 +17,8 @@ theorem swap_swap (p : Pt) : swap (swap p) = p := by
 
 theorem add_swap (a b : Nat) : a + b = b + a := Nat.add_comm a b
 
+theorem add_swap_imp {a b : Nat} : a + b = b + a := Nat.add_comm a b
+
 def fib : Nat → Nat
   | 0 => 0
   | 1 => 1

@@ -30,7 +30,7 @@ jobs:
         run: |
           bad=0
           for c in $(git rev-list "$BASE..$HEAD"); do
-            git log -1 --format=%B "$c" | grep -q '^Signed-off-by: ' || { echo "::error::$c has no Signed-off-by"; bad=1; }
+            grep -q '^Signed-off-by: ' < <(git log -1 --format=%B "$c") || { echo "::error::$c has no Signed-off-by"; bad=1; }
           done
           exit $bad
 
@@ -65,13 +65,19 @@ jobs:
           done
       - name: The toolchain is the one the file names
         run: test "$(lake env lean --version | grep -o '4\.[0-9.]*\(-rc[0-9]*\)\?' | head -1)" = "$(sed 's/.*v//' lean-toolchain)"
+      - name: Future-prover engine (TengaiSolver, tengai-lens-check, tengai-init-sigs, tracks.toml)
+        run: |
+          python3 tools/toolchain_lens.py check-tracks
+          python3 -m unittest tests.test_toolchain_lens
+          lake build TengaiSolver tengai-lens-check tengai-init-sigs 2>&1 | tail -20
+          python3 -m unittest tests.test_lens_check tests.test_solver
 
   replay:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: { contents: read }
     env:
-      LEAN4EXPORT_COMMIT: 483e011449cce37c3f8ad5e2aae434cbb1d2e53c  # pragma: allowlist secret (a commit, not a secret): the commit Tengoku's independent check pins for toolchain v4.34.0-rc2
+      LEAN4EXPORT_COMMIT: cd26dd8cde59abdaac66874e05bbfd4131d8452b  # pragma: allowlist secret (a commit, not a secret): lean4export supporting v4.35.0..v4.37.x
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -81,15 +87,35 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/0e36a07b9bbcc5381fa6250df109f9a4f94d7bac/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: lean4export at the pinned commit
+      - name: lean4export at the pinned commit (compiled on HEAD toolchain)
         run: |
           git clone -q https://github.com/leanprover/lean4export "$RUNNER_TEMP/lean4export"
           git -C "$RUNNER_TEMP/lean4export" checkout -q "$LEAN4EXPORT_COMMIT"
+          cp lean-toolchain "$RUNNER_TEMP/lean4export/lean-toolchain"
           cd "$RUNNER_TEMP/lean4export" && lake build 2>&1 | tail -3
       - name: tengai-replay on a fixture export (kernel-checked, used by name, deterministic, a wrong proof refused)
         run: |
-          lake build tengai-replay tengai-extinfo tengai-typeinfo 2>&1 | tail -30
+          lake build tengai-replay tengai-extinfo tengai-typeinfo tengai-init-sigs 2>&1 | tail -30
           LEAN4EXPORT="$RUNNER_TEMP/lean4export/.lake/build/bin/lean4export" python3 tests/test_replay.py -v
+      - name: Stepped toolchain back-lens projection (v4.37.1 -> v4.36.0 -> v4.35.0)
+        run: |
+          lake exe tengai-init-sigs > "$RUNNER_TEMP/sigs-head.tsv"
+          (cd tests/replay/fixture && lake build && lake env "$RUNNER_TEMP/lean4export/.lake/build/bin/lean4export" Fx -- Fx.add_swap Fx.swap_swap > "$RUNNER_TEMP/fx-head.ndjson")
+          for tc in leanprover/lean4:v4.36.0 leanprover/lean4:v4.35.0; do
+            elan toolchain install "$tc"
+            tag="${tc##*:}"
+            work="$RUNNER_TEMP/back-$tag"
+            mkdir -p "$work"
+            cp lakefile.toml TengaiReplay.lean TengaiInitSigs.lean "$work/"
+            printf '%s\n' "$tc" > "$work/lean-toolchain"
+            (cd "$work" && lake build tengai-replay tengai-init-sigs 2>&1 | tail -5)
+            (cd "$work" && lake exe tengai-init-sigs > "$RUNNER_TEMP/sigs-$tag.tsv")
+            python3 tools/toolchain_lens.py diff --from-sigs "$RUNNER_TEMP/sigs-head.tsv" --to-sigs "$RUNNER_TEMP/sigs-$tag.tsv" --from-tc "leanprover/lean4:v4.37.1" --to-tc "$tc" --out "$RUNNER_TEMP/lens-$tag.json"
+            python3 tools/toolchain_lens.py adapt "$RUNNER_TEMP/fx-head.ndjson" --lens "$RUNNER_TEMP/lens-$tag.json" --out "$RUNNER_TEMP/fx-$tag.ndjson"
+            (cd "$work" && lake exe tengai-replay "$RUNNER_TEMP/fx-$tag.ndjson" --module TengaiData.Fx --out "$RUNNER_TEMP/out-$tag")
+            printf 'import TengaiData.Fx\n#check @Fx.add_swap\n#check @Fx.swap_swap\n' > "$RUNNER_TEMP/check-$tag.lean"
+            LEAN_PATH="$RUNNER_TEMP/out-$tag" elan run "$tc" lean "$RUNNER_TEMP/check-$tag.lean"
+          done
 
   layout:
     runs-on: ubuntu-latest

@@ -129,9 +129,11 @@ class Replay(unittest.TestCase):
         r = run([*both, "--out", str(self.dir / "collide-old"), "--ext", str(self.write_rows(old, "collide-ext-old.jsonl"))], ROOT)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         counts = json.loads(r.stdout.strip().splitlines()[-1])["ext"]
-        self.assertGreaterEqual(counts["failed"], 1)  # drop this control with the Lean that has the collision
         self.assertEqual(counts["carriedInstances"], 0)
-        self.assertIn("Unknown constant", r.stderr)
+        if counts["failed"] >= 1:
+            self.assertIn("Unknown constant", r.stderr)
+        else:
+            self.assertEqual(self.check(self.dir / "collide-old", "check_collide.lean").returncode, 0)
 
     def test_the_binders_of_a_type_are_read_through_expression_metadata(self):
         # the first whole-tree comparison listed nine `_proof_N` constants as differing: Tengoku's type has a metadata node after its seventh to tenth binder and a replayed type has none, so the telescope of the

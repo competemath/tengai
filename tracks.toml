@@ -1,0 +1,10 @@
+# Single-HEAD + Stepped Toolchain Back-Lens policy (ADR-0003, ADR-0005).
+# Authoring, canonicalisation, and indexes track `head` (the highest stable Lean 4 minor, at its latest patch).
+# Release builds project `head` backward through stepped Init back-lenses (`tools/toolchain_lens.py` + `tengai-replay`)
+# to emit native `.olean` snapshots for the prior two stable Lean 4 minors (`back_lenses`).
+rolling_minors = 3
+head = "leanprover/lean4:v4.37.1"
+back_lenses = [
+  "leanprover/lean4:v4.36.0",
+  "leanprover/lean4:v4.35.0",
+]

@@ -1,5 +1,5 @@
 name = "Tengai"
-version = "0.0.6"   # experimental: nothing at or above 1.0.0 before the owner's explicit approval (release-guard.toml, docs/release-barrier.md)
+version = "0.0.24"   # experimental: nothing at or above 1.0.0 before the owner's explicit approval (release-guard.toml, docs/release-barrier.md)
 defaultTargets = ["Tengai"]
 
 # Every warning is an error: a `sorry`, an unused variable and a deprecated name all stop the build. Tengai has no dependency (ADR-0001, invariant I3:
@@ -42,4 +42,23 @@ supportInterpreter = true
 [[lean_exe]]
 name = "tengai-typeinfo"
 root = "TengaiTypeInfo"
+supportInterpreter = true
+
+# Proving-time nameless step-closer (`by tengai`), Negative-Math `¬ Goal` kernel disprover (`#tengai_disprove`),
+# and cross-cone Proof Blueprint advisor (`#tengai_blueprint`). Never imported by `Tengai` itself, so exported
+# kernel proof DAGs remain pure `Init + Tengai`.
+[[lean_lib]]
+name = "TengaiSolver"
+
+# Compiler-independent FNV-1a structural AST signatures of every constant in `Init` (public and internal `_private.Init.*`),
+# read by `tools/toolchain_lens.py` to build stepped cross-toolchain back-lenses and forward-lenses.
+[[lean_exe]]
+name = "tengai-init-sigs"
+root = "TengaiInitSigs"
+supportInterpreter = true
+
+# Trusted kernel verifier (`Environment.addDeclCore`) for executable lens bridges (`bridges.ndjson`: `defeq`, `strengthen`, `equiv`, `split`).
+[[lean_exe]]
+name = "tengai-lens-check"
+root = "TengaiLensCheck"
 supportInterpreter = true

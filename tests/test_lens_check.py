@@ -34,6 +34,7 @@ class LensCheckTests(unittest.TestCase):
             "def CombinedProp : Prop := 1 = 1 ∧ 2 = 2\n"
             "theorem thm_combined : CombinedProp := ⟨rfl, rfl⟩\n"
             "theorem thm_left : LeftProp := rfl\n"
+            "theorem thm_right : RightProp := rfl\n"
             "theorem thm_wrong : 1 = 2 → False := by decide\n"
             "end LensFx\n",
             encoding="utf-8",
@@ -63,7 +64,7 @@ class LensCheckTests(unittest.TestCase):
                 "kind": "split",
                 "old": ["LensFx", "thm_combined"],
                 "new": ["LensFx", "thm_left"],
-                "residual": ["LensFx", "RightProp"],
+                "residual": ["LensFx", "thm_right"],
                 "fwd": "fun hl hr => And.intro hl hr",
                 "bwd": "fun hc => hc",
             },

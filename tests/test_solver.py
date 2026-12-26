@@ -18,6 +18,7 @@ class SolverTests(unittest.TestCase):
         solver_olean = ROOT / ".lake" / "build" / "lib" / "lean" / "TengaiSolver.olean"
         if not solver_olean.exists():
             raise unittest.SkipTest("TengaiSolver not built")
+        lean_bin = run(["lake", "env", "which", "lean"], ROOT).stdout.strip()
         base_lp = run(["lake", "env", "printenv", "LEAN_PATH"], ROOT).stdout.strip()
 
         cone_template = (
@@ -57,9 +58,9 @@ class SolverTests(unittest.TestCase):
                 (p / "Proof.lean").write_text(proof_src, encoding="utf-8")
                 env = {**os.environ, "LEAN_PATH": f"{p}:{base_lp}"}
                 for rel in ("Tengai/Demo", "Tengai/Negative"):
-                    r = run(["lake", "env", "lean", "-R", str(p), str(p / f"{rel}.lean"), "-o", str(p / f"{rel}.olean")], ROOT, env=env)
+                    r = run([lean_bin, "-R", str(p), str(p / f"{rel}.lean"), "-o", str(p / f"{rel}.olean")], p, env=env)
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-                rp = run(["lake", "env", "lean", "-R", str(p), str(p / "Proof.lean")], ROOT, env=env)
+                rp = run([lean_bin, "-R", str(p), str(p / "Proof.lean")], p, env=env)
                 self.assertEqual(rp.returncode, 0, rp.stdout + rp.stderr)
                 self.assertIn("[tengai:DISPROVED]", rp.stdout)
 

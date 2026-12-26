@@ -27,19 +27,6 @@ class LensCheckTests(unittest.TestCase):
             "namespace LensFx\n"
             "theorem old_gt (a b : Nat) : a > b → a ≠ b := fun h hEq => by subst hEq; exact Nat.lt_irrefl a h\n"
             "theorem new_lt (a b : Nat) : b < a → a ≠ b := fun h hEq => by subst hEq; exact Nat.lt_irrefl a h\n"
-            "theorem old_spec (a : Nat) : 0 < a → 0 ≤ a := fun h => Nat.le_of_lt h\n"
-            "theorem new_gen (a : Nat) : 0 ≤ a := Nat.zero_le a\n"
-            "theorem old_succ (n : Nat) : Nat.succ n = n + 1 := rfl\n"
-            "theorem new_add (n : Nat) : n + 1 = n + 1 := rfl\n"
-            "theorem split_old (a b : Nat) : a ≤ b ∧ b ≤ a := sorry\n"
-            "end LensFx\n",
-            encoding="utf-8",
-        )
-        # Compile clean fixture without sorry for valid + invalid bridge testing
-        mod.write_text(
-            "namespace LensFx\n"
-            "theorem old_gt (a b : Nat) : a > b → a ≠ b := fun h hEq => by subst hEq; exact Nat.lt_irrefl a h\n"
-            "theorem new_lt (a b : Nat) : b < a → a ≠ b := fun h hEq => by subst hEq; exact Nat.lt_irrefl a h\n"
             "theorem old_spec : ∀ a : Nat, 1 ≤ a → 0 ≤ a := fun a _ => Nat.zero_le a\n"
             "theorem new_gen : ∀ a : Nat, 0 ≤ a := fun a => Nat.zero_le a\n"
             "def LeftProp : Prop := 1 = 1\n"
@@ -52,7 +39,7 @@ class LensCheckTests(unittest.TestCase):
             encoding="utf-8",
         )
         olean = cls.dir / "LensFx.olean"
-        c = run(["lake", "env", "lean", str(mod), "-o", str(olean)], ROOT)
+        c = run(["lake", "env", "lean", "-R", str(cls.dir), str(mod), "-o", str(olean)], ROOT)
         assert c.returncode == 0, c.stdout + c.stderr
         base_lp = run(["lake", "env", "printenv", "LEAN_PATH"], ROOT).stdout.strip()
         cls.env = {**os.environ, "LEAN_PATH": f"{cls.dir}:{base_lp}"}

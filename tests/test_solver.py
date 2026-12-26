@@ -24,26 +24,6 @@ class SolverTests(unittest.TestCase):
             "namespace Tengai.Demo\n"
             "def EvenNat (n : Nat) : Prop := n % 2 = 0\n"
             "theorem {t1} (n : Nat) (h : EvenNat n) : EvenNat (n + 2) := by unfold EvenNat at h ⊢; omega\n"
-            "theorem {t2} (n : Nat) (h : EvenNat (n + 2)) : EvenNat (n + 4) := by unfold EvenNat at h ⊢; omega\n"
-            "attribute [irreducible] EvenNat\n"
-            "end Tengai.Demo\n"
-        )
-        neg_src = (
-            "import Tengai.Demo\n"
-            "namespace Tengai.Negative\n"
-            "open Tengai.Demo\n"
-            "/-- Sharpness: parity hypothesis cannot be dropped (witness n = 3). -/\n"
-            "theorem cx_odd_3 : 1 < 3 ∧ ¬ EvenNat 3 := by\n"
-            "  refine ⟨by omega, ?_⟩\n"
-            "  intro h\n"
-            "  have h2 : EvenNat (3 + 2) := Tengai.Demo.{t1} 3 h\n"
-            "  sorry\n"
-        )
-        # Clean zero-sorry negative witness using an explicit refutation API lemma from Tengai.Demo!
-        cone_template = (
-            "namespace Tengai.Demo\n"
-            "def EvenNat (n : Nat) : Prop := n % 2 = 0\n"
-            "theorem {t1} (n : Nat) (h : EvenNat n) : EvenNat (n + 2) := by unfold EvenNat at h ⊢; omega\n"
             "theorem {t2} (a b : Nat) (ha : EvenNat a) (hb : EvenNat b) : EvenNat (a + b) := by unfold EvenNat at ha hb ⊢; omega\n"
             "theorem {t3} : ¬ EvenNat 3 := by unfold EvenNat; omega\n"
             "attribute [irreducible] EvenNat\n"
@@ -77,9 +57,9 @@ class SolverTests(unittest.TestCase):
                 (p / "Proof.lean").write_text(proof_src, encoding="utf-8")
                 env = {**os.environ, "LEAN_PATH": f"{p}:{base_lp}"}
                 for rel in ("Tengai/Demo", "Tengai/Negative"):
-                    r = run(["lake", "env", "lean", str(p / f"{rel}.lean"), "-o", str(p / f"{rel}.olean")], ROOT, env=env)
+                    r = run(["lake", "env", "lean", "-R", str(p), str(p / f"{rel}.lean"), "-o", str(p / f"{rel}.olean")], ROOT, env=env)
                     self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-                rp = run(["lake", "env", "lean", str(p / "Proof.lean")], ROOT, env=env)
+                rp = run(["lake", "env", "lean", "-R", str(p), str(p / "Proof.lean")], ROOT, env=env)
                 self.assertEqual(rp.returncode, 0, rp.stdout + rp.stderr)
                 self.assertIn("[tengai:DISPROVED]", rp.stdout)
 

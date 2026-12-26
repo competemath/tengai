@@ -318,7 +318,7 @@ def verify_live_repo(root: Path, min_div: float = MIN_FOOTPRINT_DIVERGENCE, min_
                     env = {**os.environ, "LEAN_PATH": f"{tdp}:{base_lp}"}
                     rc = subprocess.run(
                         [lean_bin, "-R", str(tdp), str(src), "-o", str(olean)],
-                        cwd=tdp,
+                        cwd=root,
                         env=env,
                         capture_output=True,
                         text=True,

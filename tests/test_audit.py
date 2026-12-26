@@ -33,9 +33,9 @@ class AuditTests(unittest.TestCase):
             for rel in files:
                 src = p / rel
                 olean = src.with_suffix(".olean")
-                rc = run([self.lean_bin, "-R", str(p), str(src), "-o", str(olean)], p, env=env)
+                rc = run([self.lean_bin, "-R", str(p), str(src), "-o", str(olean)], ROOT, env=env)
                 self.assertEqual(rc.returncode, 0, f"compile failed for {rel}:\n{rc.stdout}\n{rc.stderr}")
-            return run([str(self.audit_bin), "--module", module, *(extra_args or [])], p, env=env)
+            return run([str(self.audit_bin), "--module", module, *(extra_args or [])], ROOT, env=env)
 
     def test_clean_module_passes_and_emits_stats(self):
         r = self.compile_and_audit(
@@ -104,15 +104,15 @@ class AuditTests(unittest.TestCase):
                 encoding="utf-8",
             )
             for name in ("Prim", "GoodRoute", "WrongRoute"):
-                rc = run([self.lean_bin, "-R", str(p), str(p / f"{name}.lean"), "-o", str(p / f"{name}.olean")], p, env=env)
+                rc = run([self.lean_bin, "-R", str(p), str(p / f"{name}.lean"), "-o", str(p / f"{name}.olean")], ROOT, env=env)
                 self.assertEqual(rc.returncode, 0, rc.stdout + rc.stderr)
-            ok = run([str(self.audit_bin), "--route", "Prim", "main_t", "GoodRoute", "alt_t"], p, env=env)
+            ok = run([str(self.audit_bin), "--route", "Prim", "main_t", "GoodRoute", "alt_t"], ROOT, env=env)
             self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
             j = json.loads(ok.stdout.strip().splitlines()[-1])
             self.assertTrue(j["ok"])
             self.assertGreater(j["jaccard_distance"], 0.5)
 
-            bad = run([str(self.audit_bin), "--route", "Prim", "main_t", "WrongRoute", "wrong_t"], p, env=env)
+            bad = run([str(self.audit_bin), "--route", "Prim", "main_t", "WrongRoute", "wrong_t"], ROOT, env=env)
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn("statement mismatch", bad.stderr)
 

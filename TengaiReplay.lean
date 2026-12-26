@@ -979,9 +979,9 @@ def finishModule (replayed : Environment) (st : Stats) (rows : Option (Array Jso
   if let some p := path.parent then IO.FS.createDirAll p
   if fixes.isEmpty || env.header.isModule then
     writeModule env path
-  else  -- what `writeModule` does for a module that is not of the module system, with the binders of the recursors put back
+  else  -- what `writeModule` does for a module that is not of the module system, with the binders of the recursors put back (and `constTrie?` built via `saveModuleDataParts` on Lean v4.37+)
     let data ← mkModuleData env
-    saveModuleData path env.mainModule { data with constants := fixRecursors fixes data.constants }
+    saveModuleDataParts env.mainModule #[(path, { data with constants := fixRecursors fixes data.constants })]
   IO.println (Json.mkObj [("replay", toJson st), ("ext", match counts with | some c => toJson c | none => Json.null)]).compress
 
 /-- the replay of one module (with `--import` and `--only` it is one layer of a promotion): `run` replays the declarations into the environment it is given, from the export as it is read or from a table file -/

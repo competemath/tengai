@@ -346,7 +346,10 @@ class Replay(unittest.TestCase):
         """lean4export shares terms equal up to binder names and annotations and keeps the first it saw: the plain replay of `Fx.Sz.n` has {α} and an explicit self, `Fx.add_swap` has `n m`.
         With the extension file the leading binders are put back before the kernel sees the type, and tengai-typeinfo reads the same telescope in both environments."""
         names = self.dir / "tnames.jsonl"
-        names.write_text(json.dumps(["Fx", "add_swap"]) + "\n" + json.dumps(["Fx", "Sz", "n"]) + "\n", encoding="utf-8")
+        names.write_text(
+            json.dumps(["Fx", "add_swap"]) + "\n" + json.dumps(["Fx", "Sz", "n"]) + "\n" + json.dumps(["Fx", "add_swap_imp"]) + "\n",
+            encoding="utf-8",
+        )
         typeinfo = str(ROOT / ".lake" / "build" / "bin" / "tengai-typeinfo")
         src = run(["lake", "env", typeinfo, str(names), "Fx"], FIXTURE)
         self.assertEqual(src.returncode, 0, src.stderr)
@@ -368,9 +371,10 @@ class Replay(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         a = [json.loads(ln) for ln in src.stdout.splitlines()]
         plain, fixed = read(plain_out), read(fixed_out)
-        self.assertEqual(len(a), 2)
-        # the control: without the file the telescope of the class projection is not the source's
-        self.assertNotEqual([b["info"] for b in plain[1]["binders"]], [b["info"] for b in a[1]["binders"]], plain[1])
+        self.assertEqual(len(a), 3)
+        # the control: without `--ext`, `lean4export` shares both `Fx.add_swap` and `Fx.add_swap_imp` with `Init`'s `Nat.add_comm (n m : Nat)` (`stage1`), losing both names and implicit annotations
+        self.assertNotEqual([b["name"] for b in plain[0]["binders"]], [b["name"] for b in a[0]["binders"]], plain[0])
+        self.assertNotEqual([b["info"] for b in plain[2]["binders"]], [b["info"] for b in a[2]["binders"]], plain[2])
         for x_, y_ in zip(a, fixed):
             self.assertNotIn("missing", y_)
             self.assertEqual(x_["binders"], y_["binders"], x_["n"])  # names, annotations and heads

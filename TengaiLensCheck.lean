@@ -44,6 +44,25 @@ def objField (j : Json) (k : String) : IO Json :=
   | .ok v => pure v
   | .error e => fail s!"{k}: {e}"
 
+partial def dependsOnSorryAxGo (env : Environment) (todo : List Name) (seen : NameSet) : Bool :=
+  match todo with
+  | [] => false
+  | n :: rest =>
+    if n == ``sorryAx then
+      true
+    else if seen.contains n then
+      dependsOnSorryAxGo env rest seen
+    else
+      let seen := seen.insert n
+      match env.toKernelEnv.find? n with
+      | none => dependsOnSorryAxGo env rest seen
+      | some ci =>
+        let fromTy := ci.type.getUsedConstants.toList
+        let fromVal := match ci.value? (allowOpaque := true) with
+          | some v => v.getUsedConstants.toList
+          | none => []
+        dependsOnSorryAxGo env (fromTy ++ fromVal ++ rest) seen
+
 def kernelCheckThm (env : Environment) (checkName : Name) (lps : List Name) (ty val : Expr) : IO Unit := do
   if val.hasSorry || val.hasExprMVar || val.hasLevelMVar then
     fail s!"{checkName}: bridge term contains sorry or unresolved metavariables"
@@ -54,20 +73,17 @@ def kernelCheckThm (env : Environment) (checkName : Name) (lps : List Name) (ty 
   }
   match env.addDeclCore 0 512 decl none with
   | .ok env' =>
-    -- Verify no sorryAx entered transitively
-    let (_, st) := (CollectAxioms.collect checkName).run env' {}
-    if st.axioms.contains ``sorryAx then
+    if dependsOnSorryAxGo env' [checkName] {} then
       fail s!"{checkName}: bridge depends on sorryAx"
   | .error ex =>
     fail s!"{checkName}: kernel refused bridge: {← (ex.toMessageData {}).toString}"
 
-unsafe def elabSandboxProof (origEnv : Environment) (mods : Array Name) (idx : Nat) (tag : String)
+def elabSandboxProof (origEnv : Environment) (idx : Nat) (tag : String)
     (lps : List Name) (expectedTy : Expr) (termSrc : String) : IO Unit := do
-  let tmpDefName := Name.mkSimple s!"_tengai_lens_elab_{idx}_{tag}"
-  let impLines := String.join (mods.toList.map fun m => s!"import {m}\n")
+  let tmpDefName := Name.mkSimple s!"tengai_lens_elab_{idx}_{tag}"
   let univDecl := if lps.isEmpty then "" else ".{" ++ ", ".intercalate (lps.map toString) ++ "}"
-  -- Inject expected type into a sandbox env as an opaque target alias so the user term cannot alter the target type!
-  let targetAlias := Name.mkSimple s!"_TengaiBridgeTarget_{idx}_{tag}"
+  -- Inject expected type into a sandbox env as a target alias so the user term cannot alter the target type.
+  let targetAlias := Name.mkSimple s!"TengaiBridgeTarget_{idx}_{tag}"
   let aliasDecl := Declaration.defnDecl {
     toConstantVal := { name := targetAlias, levelParams := lps, type := .sort .zero }
     value := expectedTy
@@ -78,19 +94,17 @@ unsafe def elabSandboxProof (origEnv : Environment) (mods : Array Name) (idx : N
   let sandboxBase ← match origEnv.addDeclCore 0 512 aliasDecl none with
     | .ok e => pure e
     | .error ex => fail s!"target type is not a Prop: {← (ex.toMessageData {}).toString}"
-  let targetRef := if lps.isEmpty then targetAlias.toString else s!"{targetAlias}.{" ++ ", ".intercalate (lps.map toString) ++ "}"
+  let targetRef := targetAlias.toString ++ univDecl
   let univCmd := if lps.isEmpty then "" else "universe " ++ " ".intercalate (lps.map toString) ++ "\n"
   let code := s!"{univCmd}theorem {tmpDefName}{univDecl} : {targetRef} := ({termSrc}\n)\n"
-  let _ := impLines
-  let ictx := Parser.mkInputContext code "<bridge>"
-  let st ← Elab.IO.processCommands ictx { input := code, startPos := 0 } (Elab.Command.mkState sandboxBase {} {})
-  for m in st.commandState.messages.toList do
+  let (elabEnv, msgs) ← Elab.process code sandboxBase {} (some "<bridge>")
+  for m in msgs.toList do
     if m.severity == .error then
       fail s!"{tag} elaboration error: {← m.data.toString}"
-  let some (.thmInfo tv) := st.commandState.env.find? tmpDefName
+  let some (.thmInfo tv) := elabEnv.find? tmpDefName
     | fail s!"{tag}: sandbox theorem was not produced"
-  -- Now verify `tv.value` against the UNMODIFIED `origEnv` with exact `expectedTy` (I1: sandbox cannot smuggle axioms!)
-  kernelCheckThm origEnv (Name.mkSimple s!"_tengai_kernel_verified_{idx}_{tag}") lps expectedTy tv.value
+  -- Verify `tv.value` against the unmodified `origEnv` with exact `expectedTy` (I1: sandbox cannot smuggle axioms).
+  kernelCheckThm origEnv (Name.mkSimple s!"tengai_kernel_verified_{idx}_{tag}") lps expectedTy tv.value
 
 def constPropWithLevels (env : Environment) (n : Name) (expectedLps : List Name) : IO Expr := do
   let some ci := env.toKernelEnv.find? n | fail s!"unknown constant {n}"
@@ -99,7 +113,7 @@ def constPropWithLevels (env : Environment) (n : Name) (expectedLps : List Name)
   let subst := ci.levelParams.zip (expectedLps.map mkLevelParam)
   return ci.type.instantiateLevelParams (subst.map (·.1)) (subst.map (·.2))
 
-unsafe def checkRow (env : Environment) (mods : Array Name) (idx : Nat) (j : Json) : IO String := do
+def checkRow (env : Environment) (idx : Nat) (j : Json) : IO String := do
   let kind ← strField j "kind"
   let oldName ← nameOfJson (← objField j "old")
   let newName ← nameOfJson (← objField j "new")
@@ -113,19 +127,19 @@ unsafe def checkRow (env : Environment) (mods : Array Name) (idx : Nat) (j : Jso
     let fwdVal := mkLambda `_ .default newTy (.bvar 0)
     let bwdTy := mkForall `_ .default oldTy newTy
     let bwdVal := mkLambda `_ .default oldTy (.bvar 0)
-    kernelCheckThm env (Name.mkSimple s!"_defeq_fwd_{idx}") lps fwdTy fwdVal
-    kernelCheckThm env (Name.mkSimple s!"_defeq_bwd_{idx}") lps bwdTy bwdVal
+    kernelCheckThm env (Name.mkSimple s!"defeq_fwd_{idx}") lps fwdTy fwdVal
+    kernelCheckThm env (Name.mkSimple s!"defeq_bwd_{idx}") lps bwdTy bwdVal
     pure "defeq"
   | "strengthen" =>
     let fwdSrc ← strField j "fwd"
     let fwdTy := mkForall `_ .default newTy oldTy
-    elabSandboxProof env mods idx "fwd" lps fwdTy fwdSrc
+    elabSandboxProof env idx "fwd" lps fwdTy fwdSrc
     pure "strengthen"
   | "equiv" =>
     let fwdSrc ← strField j "fwd"
     let bwdSrc ← strField j "bwd"
-    elabSandboxProof env mods idx "fwd" lps (mkForall `_ .default newTy oldTy) fwdSrc
-    elabSandboxProof env mods idx "bwd" lps (mkForall `_ .default oldTy newTy) bwdSrc
+    elabSandboxProof env idx "fwd" lps (mkForall `_ .default newTy oldTy) fwdSrc
+    elabSandboxProof env idx "bwd" lps (mkForall `_ .default oldTy newTy) bwdSrc
     pure "equiv"
   | "split" =>
     let resName ← nameOfJson (← objField j "residual")
@@ -135,8 +149,8 @@ unsafe def checkRow (env : Environment) (mods : Array Name) (idx : Nat) (j : Jso
     let andNewRes := mkApp2 (mkConst ``And) newTy resTy
     let fwdTy := mkForall `_ .default newTy (mkForall `_ .default resTy oldTy)
     let bwdTy := mkForall `_ .default oldTy andNewRes
-    elabSandboxProof env mods idx "split_fwd" lps fwdTy fwdSrc
-    elabSandboxProof env mods idx "split_bwd" lps bwdTy bwdSrc
+    elabSandboxProof env idx "split_fwd" lps fwdTy fwdSrc
+    elabSandboxProof env idx "split_bwd" lps bwdTy bwdSrc
     pure "split"
   | other => fail s!"unknown bridge kind {other}"
 
@@ -163,7 +177,7 @@ unsafe def main (argv : List String) : IO UInt32 := do
     let j ← match Json.parse s with
       | .ok v => pure v
       | .error e => fail s!"invalid JSON on line {total + 1}: {e}"
-    let k ← checkRow env mods total j
+    let k ← checkRow env total j
     counts := counts.insert k (counts.getD k 0 + 1)
     total := total + 1
   let pairs := counts.toList.map fun (k, n) => (k, toJson n)

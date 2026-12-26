@@ -106,7 +106,8 @@ jobs:
             tag="${tc##*:}"
             work="$RUNNER_TEMP/back-$tag"
             mkdir -p "$work"
-            cp lakefile.toml TengaiReplay.lean TengaiInitSigs.lean "$work/"
+            cp TengaiReplay.lean TengaiInitSigs.lean "$work/"
+            printf 'name = "TengaiBack"\nversion = "0.0.1"\n\n[[lean_exe]]\nname = "tengai-replay"\nroot = "TengaiReplay"\nsupportInterpreter = true\n\n[[lean_exe]]\nname = "tengai-init-sigs"\nroot = "TengaiInitSigs"\nsupportInterpreter = true\n' > "$work/lakefile.toml"
             printf '%s\n' "$tc" > "$work/lean-toolchain"
             (cd "$work" && lake build tengai-replay tengai-init-sigs 2>&1 | tail -5)
             (cd "$work" && lake exe tengai-init-sigs > "$RUNNER_TEMP/sigs-$tag.tsv")

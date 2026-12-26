@@ -82,13 +82,34 @@ class Records(unittest.TestCase):
                 write(root, f"tawatur/{ID}/{f}")
             write(root, "Tengai.lean", "import Tengai.A.X\n")
             self.assertEqual(cl.check_tawatur(root), [])
-            write(root, f"tawatur/{ID}/route-4.lean")
+            # Adding a 3rd alternate route (4th total proof) violates the hard cap of 3 total proofs
+            write(root, f"tawatur/{ID}/route-3.lean")
             write(root, "tawatur/notanid/route.json")
             probs = "\n".join(cl.check_tawatur(root))
-            self.assertIn("at most three", probs)
+            self.assertIn("at most two alternate routes", probs)
             self.assertIn("not named by an isnad id", probs)
             write(root, "Tengai.lean", "import Tawatur.X\n")
             self.assertIn("default import cone", "\n".join(cl.check_tawatur(root)))
+
+    def test_source_safety_blocks_bypasses_and_ignores_comments(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            write(
+                root,
+                "Tengai/A/Good.lean",
+                "-- axiom sorry native_decide\n/- unsafe notation -/\ndef s : String := \"axiom sorry\"\n"
+                "scoped notation \"⊕\" => Nat.add\n",
+            )
+            self.assertEqual(cl.check_source_safety(root), [])
+            write(root, "Tengai/A/Bad1.lean", "axiom fake : False\n")
+            write(root, "Tengai/A/Bad2.lean", "set_option warningAsError false\ntheorem t : True := by sorry\n")
+            write(root, "Tengai/A/Bad3.lean", "notation \"⊗\" => Nat.mul\n")
+            write(root, "tawatur/eq.0h2v.s4.0123456789ab/route-1.lean", "theorem t : True := by native_decide\n")
+            probs = "\n".join(cl.check_source_safety(root))
+            self.assertIn("custom axiom", probs)
+            self.assertIn("disabling compiler/linter checks", probs)
+            self.assertIn("global notation/macro/syntax", probs)
+            self.assertIn("native_decide/bv_decide", probs)
 
 
 if __name__ == "__main__":

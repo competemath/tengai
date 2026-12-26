@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
-"""check_layout.py - the layout rules of Tengai that are not Lean's to enforce (docs/design.md, "tengai layout"). Standard library only; run from the repository root.
+"""check_layout.py - layout and source-safety rules of Tengai that Lean alone does not enforce (docs/design.md, ADR-0002, ADR-0004).
 
-  cones.toml     every Tengai/<Topic>/ directory is a declared topic and every declared topic exists; the declared parents exist and form no cycle; a module imports only Lean core,
-                 its own topic and its declared parents (no `import Tengoku...`, ever: invariant I3); a topic has at most `max_modules` modules.
-  data/          `<id>.json`, exactly one per statement id: {"id", "name", "module"} (+ optional "promoted_from"), the file named by the id, the id in isnad's format, the module a file.
-  tawatur/       `<id>/route.json` + `route-1.lean` .. `route-3.lean` (at most three), the directory named by an isnad id; and Tengai.lean (the default import cone) imports none of it.
+  cones.toml     every Tengai/<Topic>/ directory is a declared topic and every declared topic exists; declared parents exist and form no cycle;
+                 a module imports only Lean core, its own topic and its declared parents (no `import Tengoku...`, ever: invariant I3);
+                 a topic has at most `max_modules` modules; optional `maturity_threshold` is a positive integer (default 90).
+  data/          `<id>.json`, exactly one per statement id: {"id", "name", "module"} (+ optional "promoted_from", "tier", "topic"),
+                 file named by id, valid isnad id, module is a file, valid tier in {"foundational", "landmark", "pillar"}.
+  tawatur/       `<id>/route.json` + `route-1.lean` .. `route-2.lean` (at most TWO alternate routes, so NEVER more than 3 total proofs
+                 including the primary proof in Tengai/); Tengai.lean imports none of it.
+  source-safety  scans Tengai/**/*.lean and tawatur/**/*.lean (comments/strings stripped) and bans soundness bypasses (`sorry`, `admit`,
+                 `axiom`, `opaque`, `native_decide`, `bv_decide`, `unsafe`, `implemented_by`, `@[extern]`, `@[export]`, `partial`,
+                 `set_option warningAsError false`, `set_option linter.* false`, `set_option autoImplicit true`, elaboration-time
+                 `run_cmd`/`#eval`) and global (non-local, non-scoped) `notation`/`infix`/`macro`/`syntax`/`elab` pollution.
 
 Prints one line per problem and exits 1 when there is any.
 """
@@ -20,6 +27,70 @@ from pathlib import Path
 ID_RE = re.compile(r"[a-z0-9]{1,8}\.\d+h\d+v\.s\d+\.[0-9a-f]{12}")
 IMPORT_RE = re.compile(r"^\s*(?:(?:public|private|meta)\s+)*import\s+(\S+)", re.M)
 CORE = ("Init", "Std", "Lean")
+VALID_TIERS = {"foundational", "landmark", "pillar"}
+MAX_ALTERNATE_ROUTES = 2  # primary proof in Tengai/ + at most 2 alternate routes in tawatur/ = 3 total proofs max
+
+FORBIDDEN_SOURCE_PATTERNS = [
+    (r"\bsorry\b", "sorry"),
+    (r"\badmit\b", "admit"),
+    (r"\baxiom\b", "custom axiom"),
+    (r"\bopaque\b", "opaque declaration"),
+    (r"\b(?:native_decide|bv_decide)\b", "compiler-trusted native_decide/bv_decide"),
+    (r"\bunsafe\b", "unsafe declaration"),
+    (r"implemented_by|@\[\s*extern\b|@\[\s*export\b|\bpartial\b", "extern/implemented_by/export/partial"),
+    (
+        r"\b(?:run_cmd|run_elab|run_meta|run_tac|initialize|builtin_initialize)\b|#eval\b|#exit\b|#reduce\b",
+        "elaboration-time execution",
+    ),
+    (
+        r"set_option\s+(?:warningAsError\s+false|linter\.\S+\s+false|autoImplicit\s+true)",
+        "disabling compiler/linter checks",
+    ),
+    (
+        r"(?m)^\s*(?!local\b)(?!scoped\b)(?:notation|infix|infixl|infixr|prefix|postfix|macro|macro_rules|syntax|elab|elab_rules|declare_syntax_cat)\b",
+        "global notation/macro/syntax (must be `local` or `scoped`)",
+    ),
+]
+
+
+def strip_lean_comments_and_strings(text: str) -> str:
+    """Strip `--` line comments, nested `/- ... -/` block comments, and string literals while keeping line structure."""
+    out: list[str] = []
+    i, n, depth = 0, len(text), 0
+    while i < n:
+        two = text[i : i + 2]
+        if depth:
+            if two == "/-":
+                depth += 1
+                i += 2
+            elif two == "-/":
+                depth -= 1
+                i += 2
+            else:
+                out.append("\n" if text[i] == "\n" else " ")
+                i += 1
+        elif two == "/-":
+            depth = 1
+            i += 2
+        elif two == "--":
+            while i < n and text[i] != "\n":
+                i += 1
+        elif text[i] == '"':
+            out.append(" ")
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    i += 2
+                else:
+                    if text[i] == "\n":
+                        out.append("\n")
+                    i += 1
+            if i < n:
+                i += 1
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
 
 
 def topics_on_disk(root: Path) -> dict[str, list[Path]]:
@@ -60,6 +131,10 @@ def check_cones(root: Path) -> list[str]:
         problems.append(f"cones: Tengai/{t}/ exists and cones.toml does not declare topic {t}")
     for t in sorted(set(declared) - set(disk)):
         problems.append(f"cones: topic {t} is declared and Tengai/{t}/ does not exist")
+    for t, cfg in sorted(declared.items()):
+        mt = cfg.get("maturity_threshold")
+        if mt is not None and (not isinstance(mt, int) or isinstance(mt, bool) or mt < 1):
+            problems.append(f"cones: topic {t} has invalid maturity_threshold {mt!r} (must be positive int)")
     parents = {t: list(v.get("parents", [])) for t, v in declared.items()}
     for t, ps in parents.items():
         problems += [f"cones: topic {t} names the parent {p}, which is not a declared topic" for p in ps if p not in declared]
@@ -72,7 +147,7 @@ def check_cones(root: Path) -> list[str]:
             problems.append(f"cones: topic {t} has {len(files)} modules, over its budget of {cap}")
         allowed = {t, *parents.get(t, [])}
         for f in files:
-            for imp in IMPORT_RE.findall(f.read_text(encoding="utf-8")):
+            for imp in IMPORT_RE.findall(strip_lean_comments_and_strings(f.read_text(encoding="utf-8"))):
                 parts = imp.split(".")
                 if parts[0] in CORE or imp == "Tengai":
                     continue
@@ -100,6 +175,9 @@ def check_data(root: Path) -> list[str]:
             problems.append(f"data: {f.name} is not named by its id {rec['id']}")
         if not (root / (str(rec["module"]).replace(".", "/") + ".lean")).is_file():
             problems.append(f"data: {f.name}: the module {rec['module']} is not a file")
+        tier = rec.get("tier")
+        if tier is not None and tier not in VALID_TIERS:
+            problems.append(f"data: {f.name}: invalid tier {tier!r} (expected one of {sorted(VALID_TIERS)})")
     return problems
 
 
@@ -112,17 +190,43 @@ def check_tawatur(root: Path) -> list[str]:
         if not (d / "route.json").is_file():
             problems.append(f"tawatur: {d.name}/ has no route.json")
         routes = sorted(p.name for p in d.glob("*.lean"))
-        if not routes or len(routes) > 3 or routes != [f"route-{i}.lean" for i in range(1, len(routes) + 1)]:
-            problems.append(f"tawatur: {d.name}/ must hold route-1.lean .. route-3.lean, at most three and without gaps: {routes}")
+        expected = [f"route-{i}.lean" for i in range(1, len(routes) + 1)]
+        if not routes or len(routes) > MAX_ALTERNATE_ROUTES or routes != expected:
+            problems.append(
+                f"tawatur: {d.name}/ must hold route-1.lean .. route-{MAX_ALTERNATE_ROUTES}.lean "
+                f"(at most two alternate routes, 3 total proofs including primary, without gaps): {routes}"
+            )
     root_lean = root / "Tengai.lean"
-    if root_lean.is_file() and any(i.split(".")[0].lower() == "tawatur" for i in IMPORT_RE.findall(root_lean.read_text(encoding="utf-8"))):
-        problems.append("tawatur: Tengai.lean imports the alternate routes: they stay out of the default import cone")
+    if root_lean.is_file():
+        imps = IMPORT_RE.findall(strip_lean_comments_and_strings(root_lean.read_text(encoding="utf-8")))
+        if any(i.split(".")[0].lower() == "tawatur" for i in imps):
+            problems.append("tawatur: Tengai.lean imports the alternate routes: they stay out of the default import cone")
+    return problems
+
+
+def check_source_safety(root: Path) -> list[str]:
+    """Hard-ban soundness bypasses and global syntax/notation leaks across Tengai/ and tawatur/."""
+    problems: list[str] = []
+    targets: list[Path] = []
+    if (root / "Tengai.lean").is_file():
+        targets.append(root / "Tengai.lean")
+    for sub in ("Tengai", "tawatur"):
+        d = root / sub
+        if d.is_dir():
+            targets.extend(sorted(d.rglob("*.lean")))
+    for f in targets:
+        cleaned = strip_lean_comments_and_strings(f.read_text(encoding="utf-8"))
+        for pat, label in FORBIDDEN_SOURCE_PATTERNS:
+            m = re.search(pat, cleaned)
+            if m:
+                line_no = cleaned[: m.start()].count("\n") + 1
+                problems.append(f"safety: {f.relative_to(root)}:{line_no} contains forbidden {label}")
     return problems
 
 
 def main(argv: list[str] | None = None) -> int:
     root = Path(argv[0]) if argv else Path(".")
-    problems = check_cones(root) + check_data(root) + check_tawatur(root)
+    problems = check_cones(root) + check_data(root) + check_tawatur(root) + check_source_safety(root)
     for p in problems:
         print(p)
     print(f"layout: {len(problems)} problem(s)" if problems else "layout: ok")

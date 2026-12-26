@@ -11,10 +11,10 @@ only `Init` and `Tengai.*` declarations (zero metaprogramming constants).
 * **Memorize Nouns, Never Fact Names**: `by tengai` indexes imported `Tengai.*` theorems strictly by their
   elaborated conclusion head symbol (`FactIndex`), never reading theorem identifier strings. Scrambling 100%
   of theorem names leaves proofs compiling untouched.
-* **First-Class Negative Math**: theorems in `Tengai.Negative.*` serve as verified counterexample and sharpness
-  witnesses. Before searching for a positive proof, `by tengai` attempts to construct a kernel-checked proof of
-  `¬ Goal` via backtracking witness instantiation + `Decidable` evaluation, aborting immediately with the exact
-  counterexample and hypothesis-sharpness diagnosis if the subgoal is false.
+* **First-Class Negative Math (Post-Failure Disproof)**: theorems in `Tengai.Negative.*` serve as verified
+  counterexample and sharpness witnesses. `by tengai` runs positive proof search first (zero speed penalty on
+  true steps) and invokes `Tengai.Negative.*` automatically if positive search fails, reporting a kernel-checked
+  proof of `¬ Goal` with the exact counterexample and sharpness diagnosis. `#tengai_disprove` checks immediately.
 -/
 
 namespace TengaiSolver
@@ -148,20 +148,26 @@ def tryRefuteWith (goalType : Expr) (negThm : Name) : MetaM (Option (Expr × Str
   let pf0 := mkConst negThm []
   let parts ← splitConjProofs pf0
   let mut posFacts : Array (Expr × Expr) := #[]
-  let mut negPair : Option (Expr × Expr) := none
+  let mut negPair : Option (Expr × Expr × Expr) := none
   for (pf, ty) in parts do
     let wty ← whnf ty
+    let mut matchedNeg : Option (Expr × Expr × Expr) := none
     if ty.isAppOfArity ``Ne 3 then
       let args := ty.getAppArgs
       let eqProp ← mkEq args[1]! args[2]!
-      negPair := some (pf, eqProp)
+      matchedNeg := some (pf, eqProp, ty)
     else if wty.isAppOfArity ``Not 1 then
-      negPair := some (pf, wty.appArg!)
+      matchedNeg := some (pf, wty.appArg!, ty)
     else if wty.isForall && wty.bindingBody!.isConstOf ``False then
-      negPair := some (pf, wty.bindingDomain!)
-    else
+      matchedNeg := some (pf, wty.bindingDomain!, ty)
+    match matchedNeg with
+    | some cur =>
+      if let some (prevPf, _, prevTy) := negPair then
+        posFacts := posFacts.push (prevPf, prevTy)
+      negPair := some cur
+    | none =>
       posFacts := posFacts.push (pf, ty)
-  let some (negPf, badProp) := negPair | return none
+  let some (negPf, badProp, _) := negPair | return none
   let cands := extractCandidateArgs ((posFacts.map (·.2)).push badProp)
   withLocalDeclD `hAssumed goalType fun hAssumed => do
     let ty0 ← inferType hAssumed
@@ -259,12 +265,12 @@ elab "tengai" : tactic => do
   let g ← getMainGoal
   g.withContext do
     let goalType ← g.getType
-    if let some (_, msg) ← tryDisproveAny goalType then
-      throwError s!"[tengai:DISPROVED] False mathematical step! Kernel proof of ¬Goal constructed.\n  {msg}"
     let idx := buildFactIndex (← getEnv)
     if ← tryBackwardFacts idx 2 then return
     forwardSaturateOnce idx.all
     if ← tryBackwardFacts idx 2 then return
+    if let some (_, msg) ← tryDisproveAny goalType then
+      throwError s!"[tengai:DISPROVED] False mathematical step! Kernel proof of ¬Goal constructed.\n  {msg}"
     throwError "[tengai] Step could not be closed automatically; decompose into a finer `have` claim."
 
 elab "#tengai_disprove " stx:term : command => liftTermElabM do

@@ -1,0 +1,16 @@
+{
+  "id": "ne.1h2v.s10.a1b2c3d4e502",
+  "primary": "Tengai.Bounds.sqrt_two_irrational_nat",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SqrtTwoVal2.sqrt_two_irrational_nat",
+      "method": "2-adic valuation parity: val2(a^2) is even while val2(2 * b^2) is odd"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SqrtTwoTennenbaum.sqrt_two_irrational_nat",
+      "method": "Tennenbaum geometric descent via (2*b - a, a - b) with zero parity or divisibility"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "le.0h4v.s12.a1b2c3d4e507",
+  "primary": "Tengai.Bounds.cauchy_schwarz_two",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.CauchyQuad.cauchy_schwarz_two",
+      "method": "Non-negative quadratic polynomial discriminant evaluated at t = -B / A"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "ex.0h1v.s8.a1b2c3d4e501",
+  "primary": "Tengai.Arithmetic.exists_prime_gt",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.PrimesFermat.exists_prime_gt",
+      "method": "Fermat numbers F_k = 2^(2^k) + 1 with Goldbach product identity and Pigeonhole (FormalBook)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.PrimesListProd.exists_prime_gt",
+      "method": "Inductive duplicate-free list of n + 2 primes via listProd + nodup list cardinality upper bound"
+    }
+  ]
+}

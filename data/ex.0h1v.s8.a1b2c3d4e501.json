@@ -1,0 +1,12 @@
+{
+  "id": "ex.0h1v.s8.a1b2c3d4e501",
+  "name": "Tengai.Arithmetic.exists_prime_gt",
+  "module": "Tengai.Arithmetic.Primes",
+  "topic": "Arithmetic",
+  "tier": "pillar",
+  "promoted_from": [
+    "Tengoku v2.0.0 mathlib-data:exists_infinite_primes",
+    "Tengoku v2.0.0 formalbook:infinity_of_primes₁",
+    "Tengoku v2.0.0 formalbook:infinity_of_primes₂"
+  ]
+}

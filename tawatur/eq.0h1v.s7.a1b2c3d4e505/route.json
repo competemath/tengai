@@ -1,0 +1,11 @@
+{
+  "id": "eq.0h1v.s7.a1b2c3d4e505",
+  "primary": "Tengai.Combinatorics.nicomachus_cube_sum",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.NicomachusTelescope.nicomachus_cube_sum",
+      "method": "Telescoping difference of consecutive triangular squares via teleDiffSum"
+    }
+  ]
+}

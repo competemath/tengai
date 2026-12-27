@@ -3,9 +3,5 @@
   "name": "Tengai.Bounds.sqrt_two_irrational_nat",
   "module": "Tengai.Bounds.Inequalities",
   "topic": "Bounds",
-  "tier": "pillar",
-  "promoted_from": [
-    "Tengoku v2.0.0 mathlib-numbertheory:irrational_sqrt_two",
-    "Tengoku v2.0.0 mathlib-wiedijk100theorems"
-  ]
+  "tier": "pillar"
 }

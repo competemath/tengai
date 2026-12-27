@@ -3,8 +3,5 @@
   "name": "Tengai.Bounds.cauchy_schwarz_two",
   "module": "Tengai.Bounds.Inequalities",
   "topic": "Bounds",
-  "tier": "landmark",
-  "promoted_from": [
-    "Tengoku v2.0.0 formalbook:cauchy_schwarz_inequality"
-  ]
+  "tier": "landmark"
 }

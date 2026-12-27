@@ -3,9 +3,5 @@
   "name": "Tengai.Combinatorics.fib_coprime_succ",
   "module": "Tengai.Combinatorics.Fibonacci",
   "topic": "Combinatorics",
-  "tier": "pillar",
-  "promoted_from": [
-    "Tengoku v2.0.0 mathlib-data:fib_add_two",
-    "Tengoku v2.0.0 mathlib-data:gcd_eq_gcd_ab"
-  ]
+  "tier": "pillar"
 }

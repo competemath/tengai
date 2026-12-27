@@ -4,8 +4,9 @@
   cones.toml     every Tengai/<Topic>/ directory is a declared topic and every declared topic exists; declared parents exist and form no cycle;
                  a module imports only Lean core, its own topic and its declared parents (no `import Tengoku...`, ever: invariant I3);
                  a topic has at most `max_modules` modules; optional `maturity_threshold` is a positive integer (default 90).
-  data/          `<id>.json`, exactly one per statement id: {"id", "name", "module"} (+ optional "promoted_from", "tier", "topic"),
+  data/          `<id>.json`, exactly one per statement id: {"id", "name", "module"} (+ optional "tier", "topic"),
                  file named by id, valid isnad id, module is a file, valid tier in {"foundational", "landmark", "pillar"}.
+                 Per-theorem upstream provenance (`promoted_from`, `source_id`, etc.) is banned here and lives in Tenro's ledger.
   tawatur/       `<id>/route.json` + `route-1.lean` .. `route-2.lean` (at most TWO alternate routes, so NEVER more than 3 total proofs
                  including the primary proof in Tengai/); Tengai.lean imports none of it.
   source-safety  scans Tengai/**/*.lean and tawatur/**/*.lean (comments/strings stripped) and bans soundness bypasses (`sorry`, `admit`,
@@ -28,6 +29,7 @@ ID_RE = re.compile(r"[a-z0-9]{1,8}\.\d+h\d+v\.s\d+\.[0-9a-f]{12}")
 IMPORT_RE = re.compile(r"^\s*(?:(?:public|private|meta)\s+)*import\s+(\S+)", re.M)
 CORE = ("Init", "Std", "Lean")
 VALID_TIERS = {"foundational", "landmark", "pillar"}
+FORBIDDEN_DATA_KEYS = {"promoted_from", "source_id", "source_url", "provenance", "tengoku_source"}
 MAX_ALTERNATE_ROUTES = 2  # primary proof in Tengai/ + at most 2 alternate routes in tawatur/ = 3 total proofs max
 
 FORBIDDEN_SOURCE_PATTERNS = [
@@ -178,6 +180,12 @@ def check_data(root: Path) -> list[str]:
         tier = rec.get("tier")
         if tier is not None and tier not in VALID_TIERS:
             problems.append(f"data: {f.name}: invalid tier {tier!r} (expected one of {sorted(VALID_TIERS)})")
+        bad_keys = sorted(FORBIDDEN_DATA_KEYS & set(rec))
+        if bad_keys:
+            problems.append(
+                f"data: {f.name}: forbidden provenance key(s) {bad_keys} "
+                f"(per-theorem upstream lineage lives in competemath/tenro's ledger, not Tengai)"
+            )
     return problems
 
 

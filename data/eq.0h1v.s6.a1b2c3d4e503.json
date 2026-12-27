@@ -3,10 +3,5 @@
   "name": "Tengai.Combinatorics.sum_first_odds",
   "module": "Tengai.Combinatorics.Sums",
   "topic": "Combinatorics",
-  "tier": "pillar",
-  "promoted_from": [
-    "Tengoku v2.0.0 absorptioncutoff:sq_eq_sum_odd_below_natAbs",
-    "competemath/tenro Tenro/Seed/OddSum.lean",
-    "competemath/tenro Tenro/Bridge/GaussOdd.lean"
-  ]
+  "tier": "pillar"
 }

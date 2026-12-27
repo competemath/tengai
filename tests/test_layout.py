@@ -68,6 +68,13 @@ class Records(unittest.TestCase):
             write(root, "Tengai/A/X.lean")
             write(root, f"data/{ID}.json", json.dumps({"id": ID, "name": "A.t", "module": "Tengai.A.X"}))
             self.assertEqual(cl.check_data(root), [])
+            write(
+                root,
+                f"data/{ID}.json",
+                json.dumps({"id": ID, "name": "A.t", "module": "Tengai.A.X", "promoted_from": ["Tengoku v2.0.0 foo"]}),
+            )
+            self.assertIn("forbidden provenance key", "\n".join(cl.check_data(root)))
+            write(root, f"data/{ID}.json", json.dumps({"id": ID, "name": "A.t", "module": "Tengai.A.X"}))
             write(root, "data/eq.0h2v.s4.ffffffffffff.json", json.dumps({"id": ID, "name": "A.t", "module": "Tengai.A.Missing"}))
             write(root, "data/bad.json", "{")
             probs = "\n".join(cl.check_data(root))

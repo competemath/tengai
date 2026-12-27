@@ -62,3 +62,10 @@ supportInterpreter = true
 name = "tengai-lens-check"
 root = "TengaiLensCheck"
 supportInterpreter = true
+
+# Zero-trust kernel soundness, statement-hygiene, and Tawatur route auditor (transitive axiom lock, unused-hyp/vacuity probes,
+# beta-reduced footprints, and exact Expr statement equality for `tawatur/` alternate proofs). Imports only Lean.
+[[lean_exe]]
+name = "tengai-audit"
+root = "TengaiAudit"
+supportInterpreter = true

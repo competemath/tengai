@@ -65,5 +65,8 @@ unsafe def main (_args : List String) : IO UInt32 := do
       | .recInfo _ => "rec"
     let pub := if n.isInternal || n.hasMacroScopes then "internal" else "public"
     let sig := canonExpr 14695981039346656037 ci.type
-    IO.println s!"{nameCanon n}\t{kind}\t{ci.levelParams.length}\t{sig}\t{pub}"
+    let valSig := match ci with
+      | .defnInfo d => toString (canonExpr 14695981039346656037 d.value)
+      | _ => ""
+    IO.println s!"{nameCanon n}\t{kind}\t{ci.levelParams.length}\t{sig}\t{pub}\t{valSig}"
   return 0

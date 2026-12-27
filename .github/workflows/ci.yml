@@ -71,6 +71,13 @@ jobs:
           python3 -m unittest tests.test_toolchain_lens
           lake build TengaiSolver tengai-lens-check tengai-init-sigs 2>&1 | tail -20
           python3 -m unittest tests.test_lens_check tests.test_solver
+      - name: Zero-trust kernel audit (axioms, sorry/opaque/unsafe, unused hyps, vacuity) and two-speed Tawatur gate
+        run: |
+          lake build tengai-audit 2>&1 | tail -20
+          lake exe tengai-audit --module Tengai
+          python3 -m unittest tests.test_audit tests.test_tawatur_policy
+          python3 tools/tawatur_policy.py check
+          if [ -f tests/test_math_sanity.py ]; then python3 -m unittest tests.test_math_sanity; fi
 
   replay:
     runs-on: ubuntu-latest
@@ -99,8 +106,16 @@ jobs:
           LEAN4EXPORT="$RUNNER_TEMP/lean4export/.lake/build/bin/lean4export" python3 tests/test_replay.py -v
       - name: Stepped toolchain back-lens projection (v4.37.1 -> v4.36.0 -> v4.35.0)
         run: |
+          lake build Tengai tengai-audit 2>&1 | tail -10
           lake exe tengai-init-sigs > "$RUNNER_TEMP/sigs-head.tsv"
           (cd tests/replay/fixture && lake build && lake env "$RUNNER_TEMP/lean4export/.lake/build/bin/lean4export" Fx -- Fx.add_swap Fx.swap_swap > "$RUNNER_TEMP/fx-head.ndjson")
+          has_tengai=0
+          if [ -d Tengai ] && [ -n "$(find Tengai -name '*.lean' -print -quit)" ]; then
+            has_tengai=1
+            lake exe tengai-audit --stats --module Tengai | tail -1 > "$RUNNER_TEMP/tengai-stats.json"
+            mapfile -t tengai_thms < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("\n".join(sorted(d["footprints"].keys())))' "$RUNNER_TEMP/tengai-stats.json")
+            lake env "$RUNNER_TEMP/lean4export/.lake/build/bin/lean4export" Tengai -- "${tengai_thms[@]}" > "$RUNNER_TEMP/tengai-head.ndjson"
+          fi
           for tc in leanprover/lean4:v4.36.0 leanprover/lean4:v4.35.0; do
             elan toolchain install "$tc"
             tag="${tc##*:}"
@@ -116,6 +131,12 @@ jobs:
             (cd "$work" && lake exe tengai-replay "$RUNNER_TEMP/fx-$tag.ndjson" --module TengaiData.Fx --out "$RUNNER_TEMP/out-$tag")
             printf 'import TengaiData.Fx\n#check @Fx.add_swap\n#check @Fx.swap_swap\n' > "$RUNNER_TEMP/check-$tag.lean"
             LEAN_PATH="$RUNNER_TEMP/out-$tag" elan run "$tc" lean "$RUNNER_TEMP/check-$tag.lean"
+            if [ "$has_tengai" = "1" ]; then
+              python3 tools/toolchain_lens.py adapt "$RUNNER_TEMP/tengai-head.ndjson" --lens "$RUNNER_TEMP/lens-$tag.json" --out "$RUNNER_TEMP/tengai-$tag.ndjson"
+              (cd "$work" && lake exe tengai-replay "$RUNNER_TEMP/tengai-$tag.ndjson" --module TengaiData.Core --out "$RUNNER_TEMP/out-$tag")
+              printf 'import TengaiData.Core\n' > "$RUNNER_TEMP/check-core-$tag.lean"
+              LEAN_PATH="$RUNNER_TEMP/out-$tag" elan run "$tc" lean "$RUNNER_TEMP/check-core-$tag.lean"
+            fi
           done
 
   layout:
@@ -127,10 +148,10 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.12" }
-      - name: The layout rules (cones.toml, data/, tawatur/; no Tengoku import)
+      - name: The layout rules (cones.toml, data/, tawatur/, source safety; no Tengoku import)
         run: |
           python3 tools/check_layout.py
-          python3 -m unittest tests.test_layout
+          python3 -m unittest tests.test_layout tests.test_tawatur_policy
 
   actionlint:
     runs-on: ubuntu-latest

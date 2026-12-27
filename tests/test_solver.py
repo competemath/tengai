@@ -64,6 +64,19 @@ class SolverTests(unittest.TestCase):
                 self.assertEqual(rp.returncode, 0, rp.stdout + rp.stderr)
                 self.assertIn("[tengai:DISPROVED]", rp.stdout)
 
+                # Verify post-failure `by tengai` still triggers `[tengai:DISPROVED]` on a false claim
+                bad_src = (
+                    "import Tengai.Demo\n"
+                    "import Tengai.Negative\n"
+                    "import TengaiSolver\n"
+                    "open Tengai.Demo\n"
+                    "theorem false_claim : ∀ n : Nat, 1 < n → EvenNat n := by tengai\n"
+                )
+                (p / "Bad.lean").write_text(bad_src, encoding="utf-8")
+                rb = run([lean_bin, "-R", str(p), str(p / "Bad.lean")], p, env=env)
+                self.assertNotEqual(rb.returncode, 0)
+                self.assertIn("[tengai:DISPROVED]", rb.stdout + rb.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

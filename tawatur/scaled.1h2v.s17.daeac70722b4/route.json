@@ -1,0 +1,16 @@
+{
+  "id": "scaled.1h2v.s17.daeac70722b4",
+  "primary": "Tengai.Geometry.scaled_so3_transpose",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SO3LagrangeFrame.scaled_so3_transpose",
+      "method": "3D Euclidean vector geometry: Lagrange cross-norm identity, cyclic scalar triple product, and zero-norm definiteness"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SO3QuatBounds.scaled_so3_transpose",
+      "method": "4D Hamilton quaternion norm multiplicativity paired with Bounds sum-of-squares nonnegativity"
+    }
+  ]
+}

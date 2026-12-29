@@ -1,0 +1,17 @@
+{
+  "id": "le.3h5v.s113.4f70e0b09808",
+  "primary_theorem": "Tengai.Robotics.surgical_plane_keepout_certificate",
+  "primary_module": "Tengai.Robotics.SurgicalRCM",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.KeepOutViaLagrangeCross.surgical_plane_keepout_certificate",
+      "strategy": "3D Lagrange orthogonal/tangential decomposition ||n||^2 ||pt-v||^2 = (n.(pt-v))^2 + ||n x (pt-v)||^2"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.KeepOutViaPureQuatNorm.surgical_plane_keepout_certificate",
+      "strategy": "Pure quaternion product norm bound ||vecToQuat(n) * vecToQuat(pt - vessel)||^2 via norm_sq_mul_q"
+    }
+  ]
+}

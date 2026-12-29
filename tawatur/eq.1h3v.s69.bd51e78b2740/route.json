@@ -1,0 +1,17 @@
+{
+  "id": "eq.1h3v.s69.bd51e78b2740",
+  "primary_theorem": "Tengai.Geometry.se3_preserves_dist_sq",
+  "primary_module": "Tengai.Geometry.RigidSE3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SE3DistViaAdjointDot.se3_preserves_dist_sq",
+      "strategy": "Direct translation cancellation + R^T*R adjoint dot-product identity without apply_pose3_diff or scaled_so3_preserves_norm"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SE3DistViaMinkowskiSpatial.se3_preserves_dist_sq",
+      "strategy": "4D Minkowski spatial slice (ct=0) isometric rotation via Physics.Relativity so3_rotation_preserves_minkowski"
+    }
+  ]
+}

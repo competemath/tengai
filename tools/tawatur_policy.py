@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tawatur_policy.py - Two-Speed Tawatur Gate, Route Independence Verifier, and Core Consolidation (ADR-0002).
+"""tawatur_policy.py - Two-Speed Tawatur Gate, Parallel Batch Route Verifier, and Core Consolidation (ADR-0002).
 
 Empirically calibrated rules:
   1. Area definition: each declared topic cone `Tengai/<Topic>/` in `cones.toml` (excluding `Negative`).
@@ -20,6 +20,7 @@ Empirically calibrated rules:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import itertools
 import json
 import math
@@ -60,14 +61,20 @@ def evaluate_route_set(
             "tier_status": "over_cap",
         }
 
-    # Check pairwise divergence across ALL stored routes
     weak_pairs = []
     for (n1, fp1), (n2, fp2) in itertools.combinations(footprints, 2):
         d = jaccard_distance(fp1, fp2)
         if d < min_div:
-            weak_pairs.append({"pair": [n1, n2], "jaccard_distance": round(d, 4), "required": min_div})
+            weak_pairs.append(
+                {
+                    "pair": [n1, n2],
+                    "jaccard_distance": round(d, 4),
+                    "required": min_div,
+                    "shared_constants": sorted(fp1 & fp2),
+                }
+            )
 
-    under_substance = [n for n, fp in footprints if len(fp) < min_substance]
+    under_substance = [f"{n} (len={len(fp)}: {sorted(fp)})" for n, fp in footprints if len(fp) < min_substance]
 
     if weak_pairs:
         return {
@@ -130,7 +137,6 @@ def evaluate_policy(
         topic = rec.get("topic") or (parts[1] if len(parts) >= 2 and parts[0] == "Tengai" else "Unknown")
         rec_by_topic.setdefault(topic, []).append(rec)
 
-    # First verify every theorem that has tawatur routes (even in immature cones!)
     eval_by_id: dict[str, dict] = {}
     for rec in data_records:
         sid = rec["id"]
@@ -162,7 +168,6 @@ def evaluate_policy(
                 f"add 1 more independent proof to promote to gold_pillar (hard cap: 3)."
             )
 
-    # Next check per-topic maturity & landmark requirements
     for topic, cfg in sorted(cones_cfg.items()):
         if topic == "Negative":
             continue
@@ -215,14 +220,7 @@ def consolidate_by_tawatur(
     landmark_route_footprints: list[dict],
     budget: int,
 ) -> dict:
-    """Distill a bloated theorem pool into a compact Core of size `budget` by Tawatur rather than raw popularity.
-
-    Priority tiers:
-      1. Footprints of `gold_pillar` (3/3) theorems, then `verified_tawatur` (2/3) theorems.
-      2. Cross-topic bridge theorems (`bridges >= 2` topics).
-      3. Non-silo foundational core API theorems (sorted by citation count).
-      4. Remaining theorems by citation count up to `budget`.
-    """
+    """Distill a bloated theorem pool into a compact Core of size `budget` by Tawatur rather than raw popularity."""
     by_id = {c["id"]: c for c in candidates}
     selected_ids: list[str] = []
     seen: set[str] = set()
@@ -232,7 +230,6 @@ def consolidate_by_tawatur(
             seen.add(tid)
             selected_ids.append(tid)
 
-    # Tier 1: Gold Pillar (3/3) footprints first, then Verified Tawatur (2/3) footprints
     ranked_landmarks = sorted(
         landmark_route_footprints,
         key=lambda lm: (-min(MAX_TOTAL_PROOFS, int(lm.get("route_count", 1))), lm.get("id", "")),
@@ -243,12 +240,10 @@ def consolidate_by_tawatur(
             for dep in lm.get("union_footprint", []):
                 take(dep)
 
-    # Tier 2: Cross-topic bridges
     for c in sorted(candidates, key=lambda x: (-int(x.get("cites", 0)), x["id"])):
         if c.get("bridge"):
             take(c["id"])
 
-    # Tier 3: Foundational non-silo core lemmas, then citation fill
     for c in sorted(candidates, key=lambda x: (bool(x.get("silo", False)), -int(x.get("cites", 0)), x["id"])):
         take(c["id"])
 
@@ -260,15 +255,27 @@ def consolidate_by_tawatur(
     }
 
 
-def verify_live_repo(root: Path, min_div: float = MIN_FOOTPRINT_DIVERGENCE, min_substance: int = MIN_ROUTE_SUBSTANCE) -> dict:
-    """Compile and audit all `tawatur/` routes via `lake exe tengai-audit` and evaluate full two-speed policy."""
+def verify_live_repo(
+    root: Path,
+    min_div: float = MIN_FOOTPRINT_DIVERGENCE,
+    min_substance: int = MIN_ROUTE_SUBSTANCE,
+    workers: int = 0,
+) -> dict:
+    """Compile all `tawatur/` routes in parallel and batch-audit them in one `tengai-audit --routes-manifest` pass."""
     cfg_path = root / "cones.toml"
     cones_cfg = tomllib.loads(cfg_path.read_text(encoding="utf-8")).get("topic", {}) if cfg_path.is_file() else {}
 
-    # 1. Run `lake exe tengai-audit --stats --module Tengai`
+    lean_bin = subprocess.run(["lake", "env", "which", "lean"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+    base_lp = subprocess.run(["lake", "env", "printenv", "LEAN_PATH"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+
+    audit_bin = root / ".lake" / "build" / "bin" / "tengai-audit"
+    audit_cmd = [str(audit_bin)] if audit_bin.is_file() else ["lake", "exe", "tengai-audit"]
+    base_env = {**os.environ, "LEAN_PATH": base_lp}
+
     r_stats = subprocess.run(
-        ["lake", "exe", "tengai-audit", "--stats", "--module", "Tengai"],
+        [*audit_cmd, "--stats", "--module", "Tengai"],
         cwd=root,
+        env=base_env,
         capture_output=True,
         text=True,
         check=False,
@@ -279,25 +286,28 @@ def verify_live_repo(root: Path, min_div: float = MIN_FOOTPRINT_DIVERGENCE, min_
     topic_counts = {t: int(v.get("theorems", 0)) for t, v in stats.get("topics", {}).items()}
     primary_fps: dict[str, set[str]] = {k: set(v) for k, v in stats.get("footprints", {}).items()}
 
-    # 2. Load data/*.json records
     data_records: list[dict] = []
     if (root / "data").is_dir():
         for f in sorted((root / "data").glob("*.json")):
             data_records.append(json.loads(f.read_text(encoding="utf-8")))
 
-    lean_bin = subprocess.run(["lake", "env", "which", "lean"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
-    base_lp = subprocess.run(["lake", "env", "printenv", "LEAN_PATH"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
-
     route_fps_by_id: dict[str, list[tuple[str, set[str]]]] = {}
     compile_errors: list[str] = []
 
-    for rec in data_records:
-        sid = rec["id"]
-        pname = rec["name"]
-        pmod = rec["module"]
-        fps: list[tuple[str, set[str]]] = [("primary", primary_fps.get(pname, set()))]
-        tdir = root / "tawatur" / sid
-        if tdir.is_dir():
+    with tempfile.TemporaryDirectory() as td:
+        tdp = Path(td)
+        env = {**os.environ, "LEAN_PATH": f"{tdp}:{base_lp}"}
+        compile_jobs: list[dict] = []
+        seq = 0
+
+        for rec in data_records:
+            sid = rec["id"]
+            pname = rec["name"]
+            pmod = rec["module"]
+            route_fps_by_id[sid] = [("primary", primary_fps.get(pname, set()))]
+            tdir = root / "tawatur" / sid
+            if not tdir.is_dir():
+                continue
             rjson = json.loads((tdir / "route.json").read_text(encoding="utf-8"))
             route_entries = rjson.get("routes", [])
             route_files = sorted(tdir.glob("route-*.lean"))
@@ -308,41 +318,86 @@ def verify_live_repo(root: Path, min_div: float = MIN_FOOTPRINT_DIVERGENCE, min_
                 if not meta or not meta.get("theorem"):
                     compile_errors.append(f"tawatur-meta: {sid}/{rf.name} missing theorem entry in route.json")
                     continue
-                rthm = meta["theorem"]
-                rmod_name = f"TawaturRoute_{rf.stem.replace('-', '_')}"
-                with tempfile.TemporaryDirectory() as td:
-                    tdp = Path(td)
-                    src = tdp / f"{rmod_name}.lean"
-                    olean = tdp / f"{rmod_name}.olean"
-                    src.write_text(rf.read_text(encoding="utf-8"), encoding="utf-8")
-                    env = {**os.environ, "LEAN_PATH": f"{tdp}:{base_lp}"}
-                    rc = subprocess.run(
-                        [lean_bin, "-R", str(tdp), str(src), "-o", str(olean)],
-                        cwd=root,
-                        env=env,
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                    )
-                    if rc.returncode != 0:
-                        compile_errors.append(f"tawatur-compile: {sid}/{rf.name} failed Lean build: {(rc.stdout + rc.stderr)[:400]}")
-                        continue
-                    ra = subprocess.run(
-                        ["lake", "exe", "tengai-audit", "--route", pmod, pname, rmod_name, rthm],
-                        cwd=root,
-                        env=env,
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                    )
-                    if ra.returncode != 0:
-                        compile_errors.append(f"tawatur-audit: {sid}/{rf.name} failed kernel audit: {(ra.stdout + ra.stderr)[:400]}")
-                        continue
-                    aj = json.loads(ra.stdout.strip().splitlines()[-1])
-                    if not fps[0][1]:
-                        fps[0] = ("primary", set(aj["primary_footprint"]))
-                    fps.append((rf.stem, set(aj["route_footprint"])))
-        route_fps_by_id[sid] = fps
+                seq += 1
+                rmod_name = f"TawaturBatch_{seq:04d}_{rf.stem.replace('-', '_')}"
+                src = tdp / f"{rmod_name}.lean"
+                olean = tdp / f"{rmod_name}.olean"
+                src.write_text(rf.read_text(encoding="utf-8"), encoding="utf-8")
+                compile_jobs.append(
+                    {
+                        "id": sid,
+                        "file": rf.name,
+                        "stem": rf.stem,
+                        "primary_module": pmod,
+                        "primary_theorem": pname,
+                        "route_module": rmod_name,
+                        "route_theorem": meta["theorem"],
+                        "src": src,
+                        "olean": olean,
+                    }
+                )
+
+        max_workers = workers if workers > 0 else min(8, max(1, os.cpu_count() or 4))
+
+        def _compile_one(job: dict) -> tuple[dict, int, str]:
+            rc = subprocess.run(
+                [lean_bin, "-DwarningAsError=true", "-R", str(tdp), str(job["src"]), "-o", str(job["olean"])],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            return job, rc.returncode, (rc.stdout + rc.stderr)
+
+        manifest_items: list[dict] = []
+        if compile_jobs:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+                for job, code, output in pool.map(_compile_one, compile_jobs):
+                    if code != 0:
+                        compile_errors.append(
+                            f"tawatur-compile: {job['id']}/{job['file']} failed Lean build: {output[:600]}"
+                        )
+                    else:
+                        manifest_items.append(
+                            {
+                                "id": job["id"],
+                                "file": job["file"],
+                                "stem": job["stem"],
+                                "primary_module": job["primary_module"],
+                                "primary_theorem": job["primary_theorem"],
+                                "route_module": job["route_module"],
+                                "route_theorem": job["route_theorem"],
+                            }
+                        )
+
+        if manifest_items:
+            manifest_path = tdp / "routes_manifest.json"
+            manifest_path.write_text(json.dumps(manifest_items, indent=2), encoding="utf-8")
+            ra = subprocess.run(
+                [*audit_cmd, "--routes-manifest", str(manifest_path)],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            out_lines = [ln for ln in ra.stdout.strip().splitlines() if ln.strip()]
+            if not out_lines:
+                compile_errors.append(f"tawatur-audit: batch manifest failed: {(ra.stdout + ra.stderr)[:800]}")
+            else:
+                batch_rep = json.loads(out_lines[-1])
+                stem_by_key = {(m["id"], m["file"]): m["stem"] for m in manifest_items}
+                for item in batch_rep.get("results", []):
+                    sid = item["id"]
+                    rf_name = item["file"]
+                    if not item.get("ok"):
+                        compile_errors.append(f"tawatur-audit: {sid}/{rf_name} failed kernel audit: {item.get('error')}")
+                    else:
+                        fps = route_fps_by_id[sid]
+                        if not fps[0][1]:
+                            fps[0] = ("primary", set(item["primary_footprint"]))
+                        fps.append((stem_by_key[(sid, rf_name)], set(item["route_footprint"])))
 
     rep = evaluate_policy(
         cones_cfg,
@@ -361,14 +416,15 @@ def verify_live_repo(root: Path, min_div: float = MIN_FOOTPRINT_DIVERGENCE, min_
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    ck = sub.add_parser("check", help="Compile & audit all tawatur routes and enforce two-speed maturity policy")
+    ck = sub.add_parser("check", help="Compile & batch-audit all tawatur routes and enforce two-speed maturity policy")
     ck.add_argument("--root", type=Path, default=Path("."))
     ck.add_argument("--min-div", type=float, default=MIN_FOOTPRINT_DIVERGENCE)
     ck.add_argument("--min-substance", type=int, default=MIN_ROUTE_SUBSTANCE)
+    ck.add_argument("--workers", type=int, default=0)
     ck.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "check":
-        rep = verify_live_repo(a.root.resolve(), min_div=a.min_div, min_substance=a.min_substance)
+        rep = verify_live_repo(a.root.resolve(), min_div=a.min_div, min_substance=a.min_substance, workers=a.workers)
         if a.json:
             print(json.dumps(rep, indent=2))
         else:

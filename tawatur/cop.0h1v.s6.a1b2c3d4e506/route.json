@@ -6,6 +6,11 @@
       "file": "route-1.lean",
       "theorem": "Tawatur.FibCassini.fib_coprime_succ",
       "method": "Cassini's identity on Int combined with coprime_of_common_dvd_one"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.FibMat2Det.fib_coprime_succ",
+      "method": "2x2 Q-matrix power determinant invariance det2(Q^n)^2 = 1 via Matrices2.det2_mul"
     }
   ]
 }

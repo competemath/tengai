@@ -1,0 +1,17 @@
+{
+  "id": "le.1h4v.s67.8591d7d18e11",
+  "primary_theorem": "Tengai.Combinatorics.bipartite_mantel_bound",
+  "primary_module": "Tengai.Combinatorics.Graphs",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.MantelBoundsSecant.bipartite_mantel_bound",
+      "strategy": "Cross-cone lift into Int AM-GM inequality two_mul_le_sq_add_sq from Tengai.Bounds.Inequalities"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.MantelBregmanMidpoint.bipartite_mantel_bound",
+      "strategy": "Convex Bregman midpoint residual (a+b)^2 - 4ab = bregmanSq(a,b) >= 0 from ConvexOptimization"
+    }
+  ]
+}

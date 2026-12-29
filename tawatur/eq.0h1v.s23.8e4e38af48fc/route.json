@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h1v.s23.8e4e38af48fc",
+  "primary_theorem": "Tengai.Combinatorics.binom_row_sum_eq_pow_two",
+  "primary_module": "Tengai.Combinatorics.Binomial",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.BinomRowPartialDouble.binom_row_sum_eq_pow_two",
+      "strategy": "Direct rowChoosePartial doubling recurrence unfolded via binom_row_sum_def and pow_nat_add"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.BinomRowPow2SumGeom.binom_row_sum_eq_pow_two",
+      "strategy": "Geometric partial sum bridge binomRowSum(n) = 1 + pow2Sum(n - 1) via pow2_sum_eq"
+    }
+  ]
+}

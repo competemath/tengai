@@ -1,0 +1,17 @@
+{
+  "id": "dvd.0h1v.s95.fac55878c3cb",
+  "primary_theorem": "Tengai.Arithmetic.dvd_three_consec_prod",
+  "primary_module": "Tengai.Arithmetic.Modular",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.ThreeConsecChoose.dvd_three_consec_prod",
+      "strategy": "Combinatorial binomial quotient 6 * C(n+2, 3) = n(n+1)(n+2) via six_mul_choose_three_succ"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.ThreeConsecDivAlg.dvd_three_consec_prod",
+      "strategy": "Euclidean division n = 3q + r (r in {0,1,2}) factor divisibility via dvd_mul_right and dvd_mul_left"
+    }
+  ]
+}

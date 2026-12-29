@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s25.36fd876dc0a7",
+  "primary_theorem": "Tengai.Algebra.conj_mul_q",
+  "primary_module": "Tengai.Algebra.Quaternions",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.QuatConjVec3Cross.conj_mul_q",
+      "strategy": "Scalar-vector 3D Lie decomposition explaining order reversal via cross3_anticomm and dot3_comm"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.QuatConjMat2Block.conj_mul_q",
+      "strategy": "2x2 matrix block representation via Algebra.Matrices2 transpose_mul_m2 and bregmanSq zero identity"
+    }
+  ]
+}

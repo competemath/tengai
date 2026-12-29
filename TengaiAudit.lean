@@ -2,7 +2,7 @@ import Lean
 open Lean Meta
 
 /-!
-# tengai-audit: zero-trust kernel soundness, hygiene, and Tawatur route auditor
+# tengai-audit: zero-trust kernel soundness, hygiene, isnad metadata, and batch Tawatur route auditor
 
 Runs against compiled `.olean` modules at `trustLevel := 0`:
 
@@ -16,12 +16,14 @@ Runs against compiled `.olean` modules at `trustLevel := 0`:
      propositional hypothesis (excluding `Tengai.Negative.*` counterexamples and compiler-generated lemmas).
    - **Vacuous premise check**: flags any theorem with a `False` hypothesis or whose small-domain (`Nat`/`Int`/`Bool`)
      decidable propositional hypotheses admit zero witnesses across `{0..10, 100}` / `{-10..10}` / `{false, true}`.
-3. **Per-Topic Stats & Reduced Footprints (`--stats --module <M>`)**:
-   Emits JSON topic counts and `betaReduce`-stripped dependency footprints (eliminating unused `have`/`let`
-   padding per ADR-0002) for `tools/tawatur_policy.py`.
-4. **Tawatur Route Audit (`--route <PrimaryMod> <PrimaryThm> <RouteMod> <RouteThm>`)**:
-   Verifies that a `tawatur/` alternate proof passes Lock 1, has kernel-identical `levelParams` and `type`
-   (`Expr` equality) to the primary theorem, and reports both reduced footprints and their Jaccard distance.
+3. **Per-Topic Stats, Kernel Isnad IDs & Reduced Footprints (`--stats --module <M>`)**:
+   Emits JSON topic counts, deterministic kernel-elaborated `isnad` IDs (`<head>.<H>h<V>v.s<S>.<12hex>`), and
+   `betaReduce`-stripped dependency footprints (eliminating unused `have`/`let` padding per ADR-0002).
+4. **Single & Batch Tawatur Route Audit (`--route ...` and `--routes-manifest <manifest.json>`)**:
+   Loads `Tengai` and all compiled `tawatur/` route modules in ONE kernel environment (`trustLevel := 0`),
+   verifies Lock 1, enforces exact kernel `levelParams` and `type` (`Expr`) equality (printing side-by-side
+   pretty-printed types on mismatch), expands local route wrappers so disguised aliases cannot hide `Tengai.*`
+   calls, and emits all reduced footprints in a single shot.
 -/
 
 namespace TengaiAudit
@@ -47,9 +49,35 @@ def coreNoisePrefixes : List Name :=
 def isForcedCoreModule (m : Name) : Bool :=
   (`Init).isPrefixOf m || (`Std).isPrefixOf m || (`Lean).isPrefixOf m || m == `Init || m == `Std || m == `Lean
 
+def isNonPropInductive (env : Environment) (indName : Name) : Bool :=
+  match env.toKernelEnv.find? indName with
+  | some (.inductInfo ii) => ii.type.getForallBody != .sort .zero
+  | _ => false
+
+def isDataStructurePlumbing (env : Environment) (n : Name) : Bool :=
+  match n with
+  | .str p s =>
+    if (s == "casesOn" || s == "recOn" || s == "ndrec" || s == "ndrecOn" ||
+        s == "noConfusion" || s == "noConfusionType" || s == "inj" || s == "injEq" ||
+        s.startsWith "sizeOf_" || s.startsWith "brecOn") && isNonPropInductive env p then
+      true
+    else
+      match env.toKernelEnv.find? n with
+      | some (.ctorInfo ci) => isNonPropInductive env ci.induct
+      | some (.recInfo ri) => ri.all.any (isNonPropInductive env)
+      | _ =>
+        match env.getProjectionFnInfo? n with
+        | some pi =>
+          match env.toKernelEnv.find? pi.ctorName with
+          | some (.ctorInfo ci) => isNonPropInductive env ci.induct
+          | _ => false
+        | none => false
+  | _ => false
+
 def isCoreNoise (env : Environment) (n : Name) : Bool :=
   if n == `Nat || n == `Int || n == `Prop || n == `Type || n == `Sort then true
   else if n.isInternal || n.hasMacroScopes then true
+  else if isDataStructurePlumbing env n then true
   else
     match env.getModuleIdxFor? n with
     | some idx =>
@@ -97,13 +125,16 @@ def isHelperInSameModule (env : Environment) (modName : Name) (c : Name) : Bool 
   | none => false
 
 /-- Reduced dependency footprint of a theorem proof: beta-reduces away dead `have`/`let` padding,
-    unfolds same-module compiler `_proof_*` helpers, and removes ubiquitous core arithmetic noise. -/
+    unfolds same-module compiler `_proof_*` helpers, and inside `Tawatur*` route modules also expands
+    user-written local helpers so disguised wrappers around primary `Tengai.*` lemmas still expose
+    every underlying `Tengai.*` dependency. -/
 def reducedFootprint (env : Environment) (thmName : Name) : CoreM (Array String) := do
   let some ci := env.toKernelEnv.find? thmName | return #[]
   let some val := ci.value? (allowOpaque := true) | return #[]
   let modName := match env.getModuleIdxFor? thmName with
     | some idx => env.header.moduleNames[idx.toNat]?.getD .anonymous
     | none => .anonymous
+  let isTawaturMod := modName.toString.startsWith "Tawatur"
   let reduced ← Core.betaReduce val
   let mut todo : List Name := reduced.getUsedConstants.toList
   let mut seen : NameSet := {}
@@ -113,15 +144,23 @@ def reducedFootprint (env : Environment) (thmName : Name) : CoreM (Array String)
     todo := todo.tail!
     if seen.contains c then continue
     seen := seen.insert c
-    let expandAux := (c.isInternal || (c.toString.splitOn "_proof_").length > 1) && isHelperInSameModule env modName c
-    if expandAux then
+    let sameMod := isHelperInSameModule env modName c
+    let internalAux := (c.isInternal || (c.toString.splitOn "_proof_").length > 1) && sameMod
+    if internalAux then
       if let some hci := env.toKernelEnv.find? c then
         if let some hv := hci.value? (allowOpaque := true) then
           let hred ← Core.betaReduce hv
           for sub in hred.getUsedConstants do
             if !seen.contains sub then todo := sub :: todo
-    else if !isCoreNoise env c && c != thmName then
-      out := out.push c.toString
+    else
+      if !isCoreNoise env c && c != thmName then
+        out := out.push c.toString
+      if isTawaturMod && sameMod && c != thmName then
+        if let some hci := env.toKernelEnv.find? c then
+          if let some hv := hci.value? (allowOpaque := true) then
+            let hred ← Core.betaReduce hv
+            for sub in hred.getUsedConstants do
+              if !seen.contains sub then todo := sub :: todo
   return out.qsort (· < ·)
 
 def jaccardDistance (a b : Array String) : Float :=
@@ -131,6 +170,76 @@ def jaccardDistance (a b : Array String) : Float :=
   let union := sa.size + sb.size - inter
   if union == 0 then 0.0
   else 1.0 - (Float.ofNat inter / Float.ofNat union)
+
+/-! ## Deterministic Kernel Isnad ID Computation (`<head>.<H>h<V>v.s<S>.<12hex>`) -/
+
+def fnvMix (h : UInt64) (x : UInt64) : UInt64 :=
+  (h ^^^ x) * 1099511628211
+
+def fnvStr (h : UInt64) (s : String) : UInt64 :=
+  s.toUTF8.foldl (fun acc b => fnvMix acc b.toUInt64) h
+
+partial def exprSize (e : Expr) : Nat :=
+  match e with
+  | .app f a => 1 + exprSize f + exprSize a
+  | .lam _ d b _ => 1 + exprSize d + exprSize b
+  | .forallE _ d b _ => 1 + exprSize d + exprSize b
+  | .letE _ t v b _ => 1 + exprSize t + exprSize v + exprSize b
+  | .mdata _ b => exprSize b
+  | .proj _ _ b => 1 + exprSize b
+  | _ => 1
+
+partial def hashCanonExpr (h : UInt64) : Expr → UInt64
+  | .bvar i => fnvMix (fnvMix h 10) i.toUInt64
+  | .sort _ => fnvMix h 11
+  | .const n _ => fnvStr (fnvMix h 12) n.toString
+  | .app f a => hashCanonExpr (hashCanonExpr (fnvMix h 13) f) a
+  | .lam _ d b _ => hashCanonExpr (hashCanonExpr (fnvMix h 14) d) b
+  | .forallE _ d b _ => hashCanonExpr (hashCanonExpr (fnvMix h 15) d) b
+  | .letE _ t v b _ => hashCanonExpr (hashCanonExpr (hashCanonExpr (fnvMix h 16) t) v) b
+  | .lit (.natVal k) => fnvStr (fnvMix h 17) (toString k)
+  | .lit (.strVal s) => fnvStr (fnvMix h 18) s
+  | .mdata _ b => hashCanonExpr h b
+  | .proj s i b => hashCanonExpr (fnvMix (fnvStr (fnvMix h 19) s.toString) i.toUInt64) b
+  | .fvar _ => fnvMix h 20
+  | .mvar _ => fnvMix h 21
+
+def hex12 (x : UInt64) : String := Id.run do
+  let digits : Array Char := #['0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f']
+  let mut v := x
+  let mut chars : List Char := []
+  for _ in [0:12] do
+    let nib := (v &&& 15).toNat
+    chars := digits[nib]! :: chars
+    v := v >>> 4
+  return String.ofList chars
+
+partial def headTagOfConcl (e : Expr) : String :=
+  match e with
+  | .mdata _ b => headTagOfConcl b
+  | _ =>
+    let raw := match e.getAppFn with
+      | .const c _ =>
+        match c with
+        | .str _ leaf => leaf
+        | _ => "thm"
+      | _ => "thm"
+    let clean := String.ofList ((raw.toLower.toList.filter fun ch => ch.isLower || ch.isDigit).take 6)
+    if clean.isEmpty then "thm" else clean
+
+def computeIsnadId (ci : ConstantInfo) : MetaM String := do
+  forallTelescope ci.type fun xs concl => do
+    let mut hyps := 0
+    let mut vars := 0
+    for x in xs do
+      if ← isProp (← inferType x) then hyps := hyps + 1
+      else vars := vars + 1
+    let tag := headTagOfConcl concl
+    let sz := exprSize ci.type
+    let h1 := hashCanonExpr 14695981039346656037 ci.type
+    let h2 := hashCanonExpr 1099511628211 concl
+    let hx := hex12 (h1 ^^^ (h2 <<< 13))
+    return s!"{tag}.{hyps}h{vars}v.s{sz}.{hx}"
 
 def unusedHyps (ci : ConstantInfo) : MetaM (Array (Nat × Name × String)) := do
   let .thmInfo tv := ci | return #[]
@@ -164,9 +273,9 @@ def decideProp (p : Expr) : MetaM (Option Bool) := do
 def gridValues? (ty : Expr) : MetaM (Option (Array Expr)) := do
   let ty ← whnf ty
   if ty.isConstOf ``Nat then
-    return some (#[0, 1, 2, 3, 4, 5, 6, 8, 10, 100].map fun (k : Nat) => toExpr k)
+    return some (#[0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 100].map fun (k : Nat) => toExpr k)
   else if ty.isConstOf ``Int then
-    return some (#[-10, -2, -1, 0, 1, 2, 10].map fun (k : Int) => toExpr k)
+    return some (#[-10, -3, -2, -1, 0, 1, 2, 3, 5, 10].map fun (k : Int) => toExpr k)
   else if ty.isConstOf ``Bool then
     return some #[toExpr false, toExpr true]
   else
@@ -225,7 +334,7 @@ def topicOfModule (rootMod modName : Name) : Option String :=
     | _ => none
   else none
 
-def auditModules (mods : List Name) (checkHygiene : Bool) (emitStats : Bool) : IO UInt32 := do
+def auditModules (mods : List Name) (checkHygiene : Bool) (emitStats : Bool) (emitIsnad : Bool) : IO UInt32 := do
   let env ← importModules (mods.eraseDups.toArray.map fun m => { module := m }) {} (trustLevel := 0) (loadExts := true)
   let mut violations : Array String := #[]
   let mut seenSafe : NameSet := {}
@@ -276,9 +385,10 @@ def auditModules (mods : List Name) (checkHygiene : Bool) (emitStats : Bool) : I
 
   let coreCtx : Core.Context := { fileName := "<tengai-audit>", fileMap := default }
   let coreState : Core.State := { env := env }
-  let ((hygieneViols, fpPairs), _) ← (do
+  let ((hygieneViols, fpPairs, isnadPairs), _) ← (do
     let mut hv : Array String := #[]
     let mut fps : Array (String × Json) := #[]
+    let mut ids : Array (String × Json) := #[]
     for (m, n, ci) in targetThms do
       let isNeg := (`Tengai.Negative).isPrefixOf m
       if checkHygiene && !isNeg then
@@ -291,7 +401,13 @@ def auditModules (mods : List Name) (checkHygiene : Bool) (emitStats : Bool) : I
       if emitStats then
         let fp ← reducedFootprint env n
         fps := fps.push (n.toString, toJson fp)
-    return (hv, fps)
+      if emitIsnad then
+        let (iid, _) ← (computeIsnadId ci).run {} {}
+        ids := ids.push (n.toString, Json.mkObj [
+          ("id", Json.str iid),
+          ("module", Json.str m.toString)
+        ])
+    return (hv, fps, ids)
   ).toIO coreCtx coreState
 
   violations := violations ++ hygieneViols
@@ -303,13 +419,15 @@ def auditModules (mods : List Name) (checkHygiene : Bool) (emitStats : Bool) : I
         ("theorems", Json.num (topicThms.getD t 0)),
         ("definitions", Json.num (topicDefs.getD t 0))
       ])]
-    let outObj := Json.mkObj [
+    let mut fields : List (String × Json) := [
       ("ok", Json.bool violations.isEmpty),
       ("violations", toJson violations),
       ("topics", Json.mkObj topicObjs),
       ("footprints", Json.mkObj fpPairs.toList)
     ]
-    IO.println outObj.compress
+    if emitIsnad then
+      fields := fields ++ [("isnad", Json.mkObj isnadPairs.toList)]
+    IO.println (Json.mkObj fields).compress
   else
     for v in violations do
       IO.println v
@@ -318,32 +436,35 @@ def auditModules (mods : List Name) (checkHygiene : Bool) (emitStats : Bool) : I
 
   return if violations.isEmpty then 0 else 1
 
-def auditRoute (primModStr primThmStr routeModStr routeThmStr : String) : IO UInt32 := do
-  let primMod := primModStr.toName
+def ppTypeInEnv (env : Environment) (e : Expr) : IO String := do
+  let coreCtx : Core.Context := { fileName := "<tengai-audit>", fileMap := default }
+  let coreState : Core.State := { env := env }
+  let (s, _) ← (do
+    let (fmt, _) ← (ppExpr e).run {} {}
+    return toString fmt
+  ).toIO coreCtx coreState
+  return s
+
+def auditSingleRouteInEnv
+    (env : Environment) (seenSafe : NameSet)
+    (primThmStr routeThmStr : String) : IO (Except String (NameSet × Array String × Array String × Float)) := do
   let primThm := primThmStr.toName
-  let routeMod := routeModStr.toName
   let routeThm := routeThmStr.toName
-  let env ← importModules #[{ module := primMod }, { module := routeMod }] {} (trustLevel := 0) (loadExts := true)
   let some pci := env.toKernelEnv.find? primThm | do
-    IO.eprintln s!"route-audit: primary theorem {primThm} not found in {primMod}"
-    return 1
+    return .error s!"primary theorem {primThm} not found"
   let some rci := env.toKernelEnv.find? routeThm | do
-    IO.eprintln s!"route-audit: route theorem {routeThm} not found in {routeMod}"
-    return 1
+    return .error s!"route theorem {routeThm} not found"
   let .thmInfo rtv := rci | do
-    IO.eprintln s!"route-audit: {routeThm} is not a theorem"
-    return 1
+    return .error s!"{routeThm} is not a theorem"
   if rci.isUnsafe || rtv.value.hasSorry || rtv.value.hasExprMVar || rtv.value.hasLevelMVar then
-    IO.eprintln s!"route-audit: {routeThm} has sorry, mvar, or unsafe"
-    return 1
+    return .error s!"{routeThm} has sorry, mvar, or unsafe"
   if pci.levelParams != rci.levelParams || pci.type != rci.type then
-    IO.eprintln s!"route-audit: statement mismatch between primary {primThm} and route {routeThm}"
-    return 1
-  match checkTransitiveAxioms env #[routeThm] {} with
-  | .error err =>
-    IO.eprintln s!"route-audit: {routeThm} failed axiom lock: {err}"
-    return 1
-  | .ok _ => pure ()
+    let pStr ← ppTypeInEnv env pci.type
+    let rStr ← ppTypeInEnv env rci.type
+    return .error s!"statement mismatch between primary {primThm} and route {routeThm}:\n  primary: {pStr}\n  route  : {rStr}"
+  let seen' ← match checkTransitiveAxioms env #[routeThm] seenSafe with
+    | .ok s => pure s
+    | .error err => return .error s!"{routeThm} failed axiom lock: {err}"
   let coreCtx : Core.Context := { fileName := "<tengai-audit>", fileMap := default }
   let coreState : Core.State := { env := env }
   let ((pfp, rfp), _) ← (do
@@ -351,17 +472,87 @@ def auditRoute (primModStr primThmStr routeModStr routeThmStr : String) : IO UIn
     let r ← reducedFootprint env routeThm
     return (p, r)
   ).toIO coreCtx coreState
-  let dist := jaccardDistance pfp rfp
+  return .ok (seen', pfp, rfp, jaccardDistance pfp rfp)
+
+def auditRoute (primModStr primThmStr routeModStr routeThmStr : String) : IO UInt32 := do
+  let env ← importModules #[{ module := primModStr.toName }, { module := routeModStr.toName }] {} (trustLevel := 0) (loadExts := true)
+  match ← auditSingleRouteInEnv env {} primThmStr routeThmStr with
+  | .error msg =>
+    IO.eprintln s!"route-audit: {msg}"
+    return 1
+  | .ok (_, pfp, rfp, dist) =>
+    let outObj := Json.mkObj [
+      ("ok", Json.bool true),
+      ("primary", Json.str primThmStr),
+      ("route", Json.str routeThmStr),
+      ("primary_footprint", toJson pfp),
+      ("route_footprint", toJson rfp),
+      ("jaccard_distance", toJson dist)
+    ]
+    IO.println outObj.compress
+    return 0
+
+def getStrField (j : Json) (k : String) : IO String := do
+  match j.getObjValAs? String k with
+  | .ok v => return v
+  | .error e => throw (IO.userError s!"routes-manifest field {k}: {e}")
+
+/-- Batch-audit dozens/hundreds of Tawatur routes in a single `importModules` kernel environment! -/
+def auditRoutesManifest (manifestPath : String) : IO UInt32 := do
+  let raw ← IO.FS.readFile manifestPath
+  let j ← match Json.parse raw with
+    | .ok v => pure v
+    | .error e => throw (IO.userError s!"routes-manifest JSON parse error: {e}")
+  let items ← match j.getArr? with
+    | .ok a => pure a
+    | .error e => throw (IO.userError s!"routes-manifest expected JSON array: {e}")
+  let mut mods : Array Name := #[]
+  let mut specs : Array (String × String × String × String × String × String) := #[]
+  for item in items do
+    let sid ← getStrField item "id"
+    let rf ← getStrField item "file"
+    let pm ← getStrField item "primary_module"
+    let pt ← getStrField item "primary_theorem"
+    let rm ← getStrField item "route_module"
+    let rt ← getStrField item "route_theorem"
+    let pmn := pm.toName
+    let rmn := rm.toName
+    if !mods.contains pmn then mods := mods.push pmn
+    if !mods.contains rmn then mods := mods.push rmn
+    specs := specs.push (sid, rf, pm, pt, rm, rt)
+  let env ← importModules (mods.map fun m => { module := m }) {} (trustLevel := 0) (loadExts := true)
+  let mut seenSafe : NameSet := {}
+  let mut results : Array Json := #[]
+  let mut allOk := true
+  for (sid, rf, _, pt, _, rt) in specs do
+    match ← auditSingleRouteInEnv env seenSafe pt rt with
+    | .error msg =>
+      allOk := false
+      results := results.push (Json.mkObj [
+        ("id", Json.str sid),
+        ("file", Json.str rf),
+        ("ok", Json.bool false),
+        ("error", Json.str msg)
+      ])
+    | .ok (s', pfp, rfp, dist) =>
+      seenSafe := s'
+      results := results.push (Json.mkObj [
+        ("id", Json.str sid),
+        ("file", Json.str rf),
+        ("ok", Json.bool true),
+        ("primary", Json.str pt),
+        ("route", Json.str rt),
+        ("primary_footprint", toJson pfp),
+        ("route_footprint", toJson rfp),
+        ("jaccard_distance", toJson dist)
+      ])
   let outObj := Json.mkObj [
-    ("ok", Json.bool true),
-    ("primary", Json.str primThmStr),
-    ("route", Json.str routeThmStr),
-    ("primary_footprint", toJson pfp),
-    ("route_footprint", toJson rfp),
-    ("jaccard_distance", toJson dist)
+    ("ok", Json.bool allOk),
+    ("count", Json.num specs.size),
+    ("results", Json.arr results)
   ]
   IO.println outObj.compress
-  return 0
+  return if allOk then 0 else 1
 
 end TengaiAudit
 
@@ -371,11 +562,14 @@ unsafe def main (argv : List String) : IO UInt32 := do
   match argv with
   | ["--route", pm, pt, rm, rt] =>
     TengaiAudit.auditRoute pm pt rm rt
+  | ["--routes-manifest", manifestPath] =>
+    TengaiAudit.auditRoutesManifest manifestPath
   | _ =>
     let emitStats := argv.contains "--stats"
+    let emitIsnad := argv.contains "--isnad"
     let checkHygiene := !argv.contains "--no-hygiene"
     let mods := ((argv.zip (argv.drop 1)).filterMap fun (a, b) => if a == "--module" then some b else none).map String.toName
     if mods.isEmpty then
-      IO.eprintln "usage: tengai-audit --module <M> [--module <M>...] [--stats] [--no-hygiene] | --route <PrimMod> <PrimThm> <RouteMod> <RouteThm>"
+      IO.eprintln "usage: tengai-audit --module <M> [--module <M>...] [--stats] [--isnad] [--no-hygiene] | --route <PrimMod> <PrimThm> <RouteMod> <RouteThm> | --routes-manifest <manifest.json>"
       return 2
-    TengaiAudit.auditModules mods checkHygiene emitStats
+    TengaiAudit.auditModules mods checkHygiene emitStats emitIsnad

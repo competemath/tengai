@@ -1,0 +1,17 @@
+{
+  "id": "le.0h2v.s57.5252ea2ac226",
+  "primary_theorem": "Tengai.Geometry.cauchy_schwarz_vec3",
+  "primary_module": "Tengai.Geometry.Vec3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.CSVec3ViaBoundsCS3.cauchy_schwarz_vec3",
+      "strategy": "Coordinate unpack into Bounds.HigherNorms cauchy_schwarz_three without cross3"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.CSVec3ViaPureQuatBregman.cauchy_schwarz_vec3",
+      "strategy": "Pure quaternion product norm decomposition with Bregman square non-negativity"
+    }
+  ]
+}

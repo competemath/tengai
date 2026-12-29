@@ -1,0 +1,17 @@
+{
+  "id": "dvd.3h3v.s45.334888a5ffec",
+  "primary_theorem": "Tengai.Arithmetic.coprime_mul_dvd",
+  "primary_module": "Tengai.Arithmetic.Divisibility",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.CoprimeMulDvdEuclid.coprime_mul_dvd",
+      "strategy": "Division-algorithm quotient factorization via coprime_dvd_of_dvd_mul_left and dvd_mod_zero"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.CoprimeMulDvdModEq.coprime_mul_dvd",
+      "strategy": "Modular zero-congruence characterization via ModEq, dvd_to_mod_eq_zero, and mod_eq_zero_to_dvd"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "le.1h4v.s83.2d8a2d32f670",
+  "primary_theorem": "Tengai.Robotics.teleop_passivity_energy_bound",
+  "primary_module": "Tengai.Robotics.KinematicsPassivity",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.TeleopViaPortTelescope.teleop_passivity_energy_bound",
+      "strategy": "Signal-level telescoping via port_sum_telescope, port_sum_mono, and port_sum_add without horizon induction"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.TeleopViaZeroAlphaDCBF.teleop_passivity_energy_bound",
+      "strategy": "Safety barrier formulation: slack h(k) = st(0) + sum(su) - st(k) - sum(di) is a zero-alpha DiscreteCBF"
+    }
+  ]
+}

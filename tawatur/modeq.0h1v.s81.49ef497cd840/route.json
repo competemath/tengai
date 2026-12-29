@@ -1,0 +1,17 @@
+{
+  "id": "modeq.0h1v.s81.49ef497cd840",
+  "primary_theorem": "Tengai.Arithmetic.fermat_fifth_mod_five",
+  "primary_module": "Tengai.Arithmetic.Modular",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.FermatFivePowResidue.fermat_fifth_mod_five",
+      "strategy": "powNat exponentiation congruence mod_eq_pow across the 5 canonical residue classes mod 5"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.FermatFivePolyDiff.fermat_fifth_mod_five",
+      "strategy": "Polynomial difference factorization a^5 - a = a(a^4 - 1) using sq_mod_five_cases and mod_eq_of_dvd_diff"
+    }
+  ]
+}

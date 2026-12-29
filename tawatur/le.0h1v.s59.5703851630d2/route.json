@@ -1,0 +1,17 @@
+{
+  "id": "le.0h1v.s59.5703851630d2",
+  "primary_theorem": "Tengai.Physics.em_poynting_sq_le_energy_sq",
+  "primary_module": "Tengai.Physics.ElectromagnetismWaves",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.EMPoyntingLagrangeBregman.em_poynting_sq_le_energy_sq",
+      "strategy": "Direct 3D Lagrange cross-product upper bound ||ExB||^2 <= ||E||^2 ||B||^2 paired with Bregman 4ab <= (a+b)^2"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.EMPoyntingHeavisideWrist.em_poynting_sq_le_energy_sq",
+      "strategy": "Heaviside-Larmor duality symmetrization combined with SurgicalRCM wristManipGram and two_mul_le_sq_add_sq"
+    }
+  ]
+}

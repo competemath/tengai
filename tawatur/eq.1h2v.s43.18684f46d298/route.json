@@ -1,0 +1,17 @@
+{
+  "id": "eq.1h2v.s43.18684f46d298",
+  "primary_theorem": "Tengai.Geometry.pythagoras_orthogonal3",
+  "primary_module": "Tengai.Geometry.Vec3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.Pythagoras3ViaParallelogramSub.pythagoras_orthogonal3",
+      "strategy": "Parallelogram law combined with norm_sq3_sub_expand diagonal equality ||u+v||^2 = ||u-v||^2"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.Pythagoras3ViaPureQuatAnticomm.pythagoras_orthogonal3",
+      "strategy": "Clifford/quaternion anti-commutativity (u*v + v*u = -2(u.v)) via pure_quat_mul_eq_dot_cross and bregmanSq"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s37.0f8cebe5ac87",
+  "primary_theorem": "Tengai.Algebra.norm_sq_mul_q",
+  "primary_module": "Tengai.Algebra.Quaternions",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.QuatNormConjAssoc.norm_sq_mul_q",
+      "strategy": "Coordinate-free associative star-algebra collapse (pq)*conj(pq) = p*(q*conj(q))*conj(p) via conj_mul_q and mul_q_assoc"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.QuatNormVec3Lagrange.norm_sq_mul_q",
+      "strategy": "3D scalar-vector product norm identity via Geometry.Vec3 lagrange_vec3 and dot3_cross_orth_left"
+    }
+  ]
+}

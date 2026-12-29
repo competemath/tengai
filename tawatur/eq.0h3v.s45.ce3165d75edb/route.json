@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h3v.s45.ce3165d75edb",
+  "primary_theorem": "Tengai.Geometry.jacobi_cross3",
+  "primary_module": "Tengai.Geometry.Vec3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.JacobiViaBacCab.jacobi_cross3",
+      "strategy": "Coordinate-free double cross-product BAC-CAB expansion cancelling pairwise via dot3_comm"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.JacobiViaHat3Lie.jacobi_cross3",
+      "strategy": "so(3) matrix Lie-algebra associativity [[A,B],C] + [[B,C],A] + [[C,A],B] = 0 via hat3_lie_bracket"
+    }
+  ]
+}

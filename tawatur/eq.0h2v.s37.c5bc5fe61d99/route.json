@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s37.c5bc5fe61d99",
+  "primary_theorem": "Tengai.Algebra.det2_mul",
+  "primary_module": "Tengai.Algebra.Matrices2",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.Det2MulSymplecticForm.det2_mul",
+      "strategy": "Exterior symplectic 2-form area scaling on canonical basis Phase2 via symp_form2_apply_mat2"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.Det2MulAdjugate.det2_mul",
+      "strategy": "Adjugate anti-homomorphism adj(A*B) = adj(B)*adj(A) collapsed via mul_adj2_right and mul_m2_assoc"
+    }
+  ]
+}

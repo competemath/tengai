@@ -1,0 +1,17 @@
+{
+  "id": "eq.1h3v.s59.15999d205e4e",
+  "primary_theorem": "Tengai.Geometry.scaled_so3_preserves_norm",
+  "primary_module": "Tengai.Geometry.RotationsSO3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SO3NormAdjointTranspose.scaled_so3_preserves_norm",
+      "strategy": "Matrix-vector adjoint transpose contraction v . (R^T R v) = s^2 (v . v) via dot3_mat_vec_adj and mat_vec3_mul"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SO3NormColumnGram.scaled_so3_preserves_norm",
+      "strategy": "Explicit column Gram-matrix orthogonality extracted from R^T*R = s^2*I via bregmanSq"
+    }
+  ]
+}

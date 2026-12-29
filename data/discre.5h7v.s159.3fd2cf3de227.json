@@ -1,0 +1,7 @@
+{
+  "id": "discre.5h7v.s159.3fd2cf3de227",
+  "name": "Tengai.Robotics.passive_feedback_lyapunov",
+  "module": "Tengai.Robotics.KinematicsPassivity",
+  "topic": "Robotics",
+  "tier": "pillar"
+}

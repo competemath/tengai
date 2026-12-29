@@ -22,6 +22,21 @@ parents = ["Arithmetic", "Combinatorics", "Algebra"]
 max_modules = 20
 maturity_threshold = 90
 
+[topic.Geometry]
+parents = ["Arithmetic", "Algebra", "Bounds"]
+max_modules = 20
+maturity_threshold = 90
+
+[topic.Robotics]
+parents = ["Arithmetic", "Algebra", "Bounds", "Geometry"]
+max_modules = 20
+maturity_threshold = 90
+
+[topic.Physics]
+parents = ["Arithmetic", "Algebra", "Bounds", "Geometry", "Robotics"]
+max_modules = 20
+maturity_threshold = 90
+
 [topic.Negative]
-parents = ["Arithmetic", "Combinatorics", "Algebra", "Bounds"]
-max_modules = 10
+parents = ["Arithmetic", "Combinatorics", "Algebra", "Bounds", "Geometry", "Robotics", "Physics"]
+max_modules = 12

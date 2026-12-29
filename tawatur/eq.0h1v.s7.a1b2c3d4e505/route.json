@@ -5,7 +5,12 @@
     {
       "file": "route-1.lean",
       "theorem": "Tawatur.NicomachusTelescope.nicomachus_cube_sum",
-      "method": "Telescoping difference of consecutive triangular squares via teleDiffSum"
+      "method": "Telescoping triangular squares via teleDiffSum and Gauss closed-form 2*T_k = k(k+1)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.NicomachusBinomChoose.nicomachus_cube_sum",
+      "method": "Polynomial 4*cubeSum identity paired with binomial C(n+1,2) triangular bridge"
     }
   ]
 }

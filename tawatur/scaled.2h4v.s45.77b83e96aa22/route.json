@@ -1,0 +1,17 @@
+{
+  "id": "scaled.2h4v.s45.77b83e96aa22",
+  "primary_theorem": "Tengai.Algebra.scaled_rotor_mul",
+  "primary_module": "Tengai.Algebra.Quaternions",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.RotorMulConjAssoc.scaled_rotor_mul",
+      "strategy": "Star-algebra associative collapse (pq)*conj(pq) = (sp*sq)^2 * 1 without norm_sq_mul_q"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.RotorMulVec3Lagrange.scaled_rotor_mul",
+      "strategy": "3D vector dot/cross Lagrange decomposition without norm_sq_mul_q"
+    }
+  ]
+}

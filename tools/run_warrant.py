@@ -44,9 +44,9 @@ def run_warrant_gate(
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
         ndjson_path = tdp / "tengai_export.ndjson"
-        allow_path = tdp / "allowed_axioms.txt"
+        allow_path = tdp / "allowed_axioms.json"
         rep_path = report_out if report_out is not None else (tdp / "warrant_report.json")
-        allow_path.write_text("\n".join(STANDARD_AXIOMS) + "\n", encoding="utf-8")
+        allow_path.write_text(json.dumps(list(STANDARD_AXIOMS)) + "\n", encoding="utf-8")
 
         with ndjson_path.open("wb") as out_f:
             rexp = subprocess.run(

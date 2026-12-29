@@ -63,6 +63,30 @@ class ForgeAndWarrantTests(unittest.TestCase):
     def test_warrant_allowed_axioms_lock(self):
         self.assertEqual(rw.STANDARD_AXIOMS, ("propext", "Classical.choice", "Quot.sound"))
 
+    def test_run_warrant_gate_passes_json_list_to_allow_axioms(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            fake_l4e = p / "fake_lean4export"
+            fake_l4e.write_text("#!/usr/bin/env python3\nimport sys\nprint('{\"format\":\"3.2.0\"}')\n", encoding="utf-8")
+            fake_l4e.chmod(0o755)
+            fake_warrant = p / "fake_warrant"
+            fake_warrant.write_text(
+                "#!/usr/bin/env python3\n"
+                "import json, pathlib, sys\n"
+                "args = sys.argv[1:]\n"
+                "allow = json.loads(pathlib.Path(args[args.index('--allow-axioms') + 1]).read_text())\n"
+                "assert isinstance(allow, list) and all(isinstance(x, str) for x in allow), 'expected JSON list'\n"
+                "rep = pathlib.Path(args[args.index('--report') + 1])\n"
+                "rep.write_text(json.dumps({'verdict': 'accepted', 'declarations_checked': 10, 'axioms_declared': allow}))\n"
+                "print('accepted')\n",
+                encoding="utf-8",
+            )
+            fake_warrant.chmod(0o755)
+            res = rw.run_warrant_gate(ROOT, fake_l4e, fake_warrant)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["warrant_report"]["verdict"], "accepted")
+            self.assertGreaterEqual(res["theorems_exported"], 800)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -169,7 +169,7 @@ def evaluate_policy(
             )
 
     for topic, cfg in sorted(cones_cfg.items()):
-        if topic == "Negative":
+        if topic in ("Negative", "Modes"):
             continue
         threshold = int(cfg.get("maturity_threshold", DEFAULT_MATURITY_THRESHOLD))
         pub_count = int(topic_counts.get(topic, 0))

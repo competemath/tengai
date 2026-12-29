@@ -1,4 +1,4 @@
-import Tengai.Robotics.SurgicalRCM
+import Tengai.Geometry.RigidSE3
 import Tengai.Bounds.DiscreteGronwall
 
 /-!

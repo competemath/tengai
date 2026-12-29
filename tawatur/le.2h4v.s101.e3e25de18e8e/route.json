@@ -1,0 +1,16 @@
+{
+  "id": "le.2h4v.s101.e3e25de18e8e",
+  "primary": "Tengai.Bounds.joseph_kalman_optimal_min",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.KalmanBregman.joseph_kalman_optimal_min",
+      "method": "Direct Joseph Bregman divergence decomposition (bregmanSq h 0 * p + r) * bregmanSq k (h * p)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.KalmanNaiveBridgeNatAbs.joseph_kalman_optimal_min",
+      "method": "Naive-Kalman optimal equivalence bridge via joseph_eq_naive_at_optimal and NatAbs squares"
+    }
+  ]
+}

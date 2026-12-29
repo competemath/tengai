@@ -1,0 +1,7 @@
+{
+  "id": "le.1h3v.s57.54841f96fe9b",
+  "name": "Tengai.Bounds.mpc_cumulative_cost_bound",
+  "module": "Tengai.Bounds.KalmanMPC",
+  "topic": "Bounds",
+  "tier": "pillar"
+}

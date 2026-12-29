@@ -1,0 +1,16 @@
+{
+  "id": "eq.1h3v.s101.ebc3707cd1ca",
+  "primary": "Tengai.Physics.bloch_unitary_purity_conserved",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.BlochQuatSandwich.bloch_unitary_purity_conserved",
+      "method": "4D Hamilton quaternion sandwich q * (0, r) * conj(q) and quaternion norm multiplicativity"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.BlochMinkowskiLightcone.bloch_unitary_purity_conserved",
+      "method": "Bloch-ball to 4D Minkowski lightcone isomorphism minkowskiSq ⟨rad, r.x, r.y, r.z⟩ via bregmanSq"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "le.1h6v.s51.6ad4a1ba7bd0",
+  "primary": "Tengai.Physics.schnakenberg_entropy_production_nonneg",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SchnakenbergState2Bregman.schnakenberg_entropy_production_nonneg",
+      "method": "State-reversed detailed_balance2_symm Bregman divergence w12 * bregmanSq (p1 * pi2) (p2 * pi1)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SchnakenbergMat2Fenchel.schnakenberg_entropy_production_nonneg",
+      "method": "2x2 Wronskian matrix determinant det2 M paired with Fenchel-Young diagonal quadratic duality"
+    }
+  ]
+}

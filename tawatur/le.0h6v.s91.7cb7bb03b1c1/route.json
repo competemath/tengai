@@ -1,0 +1,16 @@
+{
+  "id": "le.0h6v.s91.7cb7bb03b1c1",
+  "primary": "Tengai.Robotics.skew_shaft_min_dist_bound",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SkewShaftLagrangeCross.skew_shaft_min_dist_bound",
+      "method": "3D Lagrange cross-product identity ‖delta x n‖^2 + (delta · n)^2 = ‖delta‖^2 ‖n‖^2"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SkewShaftQuatNorm.skew_shaft_min_dist_bound",
+      "method": "Hamilton pure-imaginary quaternion product norm multiplicativity via pure_quat_mul_eq_dot_cross"
+    }
+  ]
+}

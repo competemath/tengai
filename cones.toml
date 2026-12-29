@@ -1,6 +1,8 @@
 # The cones of Tengai (docs/design.md, "tengai layout"; ADR-0002, ADR-0004).
 # Each topic is an area (`Tengai/<Topic>/`) with acyclic declared parents, module cap `max_modules`,
 # and two-speed Tawatur maturity threshold (`maturity_threshold = 90` public theorems by default).
+# `Robotics` and `Physics` are strictly orthogonal sibling specialisms (neither imports the other)
+# so `Tengai/Modes/*.lean` can load individual specialisms without pulling in unrelated domains.
 
 [topic.Arithmetic]
 parents = []
@@ -33,10 +35,14 @@ max_modules = 20
 maturity_threshold = 90
 
 [topic.Physics]
-parents = ["Arithmetic", "Algebra", "Bounds", "Geometry", "Robotics"]
+parents = ["Arithmetic", "Algebra", "Bounds", "Geometry"]
 max_modules = 20
 maturity_threshold = 90
 
 [topic.Negative]
 parents = ["Arithmetic", "Combinatorics", "Algebra", "Bounds", "Geometry", "Robotics", "Physics"]
+max_modules = 12
+
+[topic.Modes]
+parents = ["Arithmetic", "Combinatorics", "Algebra", "Bounds", "Geometry", "Robotics", "Physics", "Negative"]
 max_modules = 12

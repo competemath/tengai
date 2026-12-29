@@ -36,13 +36,20 @@ partial def conclHeadName? (e : Expr) : Option Name :=
     | .const c _ => some c
     | _ => none
 
+def isLibraryNounModule (modName : Name) : Bool :=
+  (`Tengai).isPrefixOf modName || (`TengaiData).isPrefixOf modName
+
+def isPositiveLibraryModule (modName : Name) : Bool :=
+  ((`Tengai).isPrefixOf modName && !(`Tengai.Negative).isPrefixOf modName) ||
+  (`TengaiData).isPrefixOf modName
+
 def tengaiNounsInExpr (env : Environment) (e : Expr) : Array Name := Id.run do
   let mut out : Array Name := #[]
   for c in e.getUsedConstants do
     if c.isInternal || c.hasMacroScopes then continue
     if let some idx := env.getModuleIdxFor? c then
       if let some m := env.header.moduleNames[idx.toNat]? then
-        if (`Tengai).isPrefixOf m && !out.contains c then
+        if isLibraryNounModule m && !out.contains c then
           out := out.push c
   return out
 
@@ -52,17 +59,21 @@ def buildFactIndex (env : Environment) : FactIndex := Id.run do
   let mut wild : Array Name := #[]
   let mut all : Array Name := #[]
   for (n, ci) in env.constants.toList do
-    let .thmInfo _ := ci | continue
     if n.isInternal || n.hasMacroScopes then continue
     let some idx := env.getModuleIdxFor? n | continue
     let some modName := env.header.moduleNames[idx.toNat]? | continue
-    if (`Tengai).isPrefixOf modName && !(`Tengai.Negative).isPrefixOf modName then
-      all := all.push n
-      match conclHeadName? ci.type with
-      | some h => byHead := byHead.insert h ((byHead.getD h #[]).push n)
-      | none => wild := wild.push n
-      for noun in tengaiNounsInExpr env ci.type do
-        byNoun := byNoun.insert noun ((byNoun.getD noun #[]).push n)
+    if !isPositiveLibraryModule modName then continue
+    let isFact := match ci with
+      | .thmInfo _ => true
+      | .axiomInfo _ => (`TengaiData).isPrefixOf modName
+      | _ => false
+    if !isFact then continue
+    all := all.push n
+    match conclHeadName? ci.type with
+    | some h => byHead := byHead.insert h ((byHead.getD h #[]).push n)
+    | none => wild := wild.push n
+    for noun in tengaiNounsInExpr env ci.type do
+      byNoun := byNoun.insert noun ((byNoun.getD noun #[]).push n)
   return { byHead, byNoun, wild, all }
 
 def candidatesForGoal (idx : FactIndex) (goalType : Expr) : Array Name :=
@@ -255,7 +266,7 @@ partial def tryBackwardFacts (idx : FactIndex) (depth : Nat) : TacticM (Option (
   if let some fast ← tryFastClose then return some #[fast]
   if depth == 0 then return none
   let g ← getMainGoal
-  let goalTy ← g.withContext g.getType
+  let goalTy := (← g.withContext (do instantiateMVars (← g.getType))).consumeMData
   -- Structural conjunction split (`P ∧ Q`)
   if goalTy.isAppOfArity ``And 2 then
     let sAnd ← saveState
@@ -360,10 +371,59 @@ def relevantFactsForContext (env : Environment) (idx : FactIndex) : TacticM (Arr
         if !out.contains thm then out := out.push thm
     return if out.isEmpty then idx.all else out
 
+def diagnoseNearMiss (idx : FactIndex) : TacticM (Option String) := do
+  if (← getUnsolvedGoals).isEmpty then return none
+  let g ← getMainGoal
+  let goalTy ← g.withContext g.getType
+  let s0 ← saveState
+  let mut best : Option (Nat × Nat × Array String) := none
+  for c in candidatesForGoal idx goalTy do
+    try
+      let lem ← mkConstWithFreshMVarLevels c
+      let subgoals ← g.apply lem
+      if subgoals.length >= 1 && subgoals.length <= 5 then
+        let total := subgoals.length
+        let mut solved := 0
+        let mut missing : Array String := #[]
+        let mut clean := true
+        for sg in subgoals do
+          if ← sg.isAssigned then
+            solved := solved + 1
+          else
+            let sgTy ← sg.withContext (do instantiateMVars (← sg.getType))
+            if ← sg.withContext (isProp sgTy) then
+              setGoals [sg]
+              match ← tryFastClose with
+              | some _ => solved := solved + 1
+              | none =>
+                let sgTy2 ← sg.withContext (do instantiateMVars (← sg.getType))
+                if sgTy2.hasExprMVar then
+                  clean := false
+                else
+                  let pp ← sg.withContext (ppExpr sgTy2)
+                  missing := missing.push (toString pp)
+            else
+              clean := false
+        if clean && !missing.isEmpty && missing.size <= 2 && (solved > 0 || total == 1) then
+          let better := match best with
+            | none => true
+            | some (bMiss, bSolved, _) =>
+              missing.size < bMiss || (missing.size == bMiss && solved > bSolved)
+          if better then
+            best := some (missing.size, solved, missing)
+      s0.restore
+    catch _ =>
+      s0.restore
+  match best with
+  | some (_, solved, missing) =>
+    let total := solved + missing.size
+    return some s!"[tengai:NEAR-MISS] Closest schema ({solved}/{total} premises already hold) needs have-step(s): {"; ".intercalate missing.toList}"
+  | none => return none
+
 def runTengaiCore (emitTrace : Bool) : TacticM Unit := do
   let g ← getMainGoal
   g.withContext do
-    let goalType ← g.getType
+    let goalType := (← instantiateMVars (← g.getType)).consumeMData
     let env ← getEnv
     let idx := buildFactIndex env
     -- Allow automatic intros if goal starts with universal binders/implications
@@ -388,8 +448,15 @@ def runTengaiCore (emitTrace : Bool) : TacticM Unit := do
       if emitTrace then
         logInfo m!"[tengai?] Closed goal using 2-round forward+backward chain: {", ".intercalate (curTrace ++ tr).toList}"
       return
+    let activeGoal ← getMainGoal
+    let activeGoalType ← activeGoal.withContext activeGoal.getType
     if let some (_, msg) ← tryDisproveAny goalType then
       throwError s!"[tengai:DISPROVED] False mathematical step! Kernel proof of ¬Goal constructed.\n  {msg}"
+    if activeGoalType != goalType then
+      if let some (_, msg) ← activeGoal.withContext (tryDisproveAny activeGoalType) then
+        throwError s!"[tengai:DISPROVED] False mathematical step! Kernel proof of ¬Goal constructed.\n  {msg}"
+    if let some hint ← diagnoseNearMiss idx then
+      throwError s!"{hint}\n[tengai] Step could not be closed automatically; prove the missing `have` claim above first."
     throwError "[tengai] Step could not be closed automatically; decompose into a finer `have` claim."
 
 elab "tengai" : tactic => runTengaiCore false
@@ -450,9 +517,32 @@ elab "#tengai_blueprint " stx:term : command => liftTermElabM do
     | none => idx.all.size
   let mut cones : Array String := #[]
   for m in env.header.moduleNames do
-    if (`Tengai).isPrefixOf m && m != `Tengai then
+    if isLibraryNounModule m && m != `Tengai then
       let s := m.toString
       if !cones.contains s then cones := cones.push s
-  logInfo m!"[tengai:BLUEPRINT] Target: {prop}\n  Conclusion Head Noun : {headStr} ({matching} candidate facts indexed namelessly)\n  Active Cones         : {", ".intercalate cones.toList}"
+  logInfo m!"[tengai:BLUEPRINT] Target: {prop}\n  Conclusion Head Noun : {headStr} ({matching} candidate facts indexed namelessly)\n  Active Cones/Slices  : {", ".intercalate cones.toList}"
+
+partial def checkHypothesesProveFalse (e : Expr) : MetaM Bool := do
+  forallTelescope e fun _ _ => do
+    let falseGoal ← mkFreshExprMVar (mkConst ``False)
+    let gId := falseGoal.mvarId!
+    let ok ← Term.TermElabM.run' do
+      let unsolved ← Tactic.run gId do
+        let _ ← tryFastClose
+      return unsolved.isEmpty
+    return ok
+
+elab "#tengai_lint_goal " stx:term : command => liftTermElabM do
+  let prop ← Term.elabTerm stx (some (.sort .zero))
+  Term.synthesizeSyntheticMVarsNoPostponing
+  let prop ← instantiateMVars prop
+  if ← checkHypothesesProveFalse prop then
+    logInfo m!"[tengai:VACUOUS] Proposed statement has contradictory hypotheses (proves False trivially): {prop}"
+  else
+    match ← tryDisproveAny prop with
+    | some (_, msg) =>
+      logInfo m!"[tengai:DISPROVED] Proposed statement is false!\n  {msg}"
+    | none =>
+      logInfo m!"[tengai:LINT-OK] Non-vacuous and consistent with counterexample bank: {prop}"
 
 end TengaiSolver

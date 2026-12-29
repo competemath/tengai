@@ -121,7 +121,7 @@ theorem translation_preserves_collinear (t p q r : Vec3)
   rw [hd1, hd2]
   exact hc
 
-/-- Inverse Pose Recovery: applying `adjInvPose3 T` after `T` recovers `scale^2 * p` exactly! -/
+/-- Inverse Pose Recovery (Left): applying `adjInvPose3 T` after `T` recovers `scale^2 * p` exactly! -/
 theorem adj_inv_pose3_left_cancel {T : Pose3} (hT : ValidPose3 T) (p : Vec3) :
     applyPose3 (adjInvPose3 T) (applyPose3 T p) = scaleV3 (T.scale * T.scale) p := by
   have ho := (valid_pose3_rot hT).orth_left
@@ -129,6 +129,28 @@ theorem adj_inv_pose3_left_cancel {T : Pose3} (hT : ValidPose3 T) (p : Vec3) :
   dsimp only
   rw [mat_vec3_add, ← mat_vec3_mul, ho]
   rw [scale_m3_def, id_m3_def, mat_vec3_def, neg_v3_def, add_v3_def, add_v3_def, scale_v3_def]
+  exact vec3_ext (by grind) (by grind) (by grind)
+
+/-- `SE(3)` Group Inverse Closure: `T ∈ ValidPose3 ⟹ adjInvPose3 T ∈ ValidPose3`. -/
+theorem valid_pose3_adj_inv {T : Pose3} (hT : ValidPose3 T) : ValidPose3 (adjInvPose3 T) := by
+  apply valid_pose3_intro
+  rw [adj_inv_pose3_def]
+  exact scaled_so3_transpose (valid_pose3_rot hT)
+
+/-- Unit-Scale Inverse Pose Recovery (Right): when `T.scale = 1`, applying `T` after `adjInvPose3 T` recovers `p`. -/
+theorem adj_inv_pose3_right_unit {T : Pose3} (hT : ValidPose3 T) (hs : T.scale = 1) (p : Vec3) :
+    applyPose3 T (applyPose3 (adjInvPose3 T) p) = p := by
+  have ho := scaled_so3_orth_right (valid_pose3_rot hT)
+  rw [hs] at ho
+  have hneg :
+      matVec3 T.rot (negV3 (matVec3 (transposeM3 T.rot) T.trans)) =
+        negV3 (matVec3 (mulM3 T.rot (transposeM3 T.rot)) T.trans) := by
+    rw [neg_v3_def, mat_vec3_def, mat_vec3_def, mul_m3_def, mat_vec3_def, neg_v3_def]
+    exact vec3_ext (by grind) (by grind) (by grind)
+  rw [apply_pose3_def, apply_pose3_def, adj_inv_pose3_def]
+  dsimp only
+  rw [mat_vec3_add, ← mat_vec3_mul, hneg, ho]
+  rw [scale_m3_def, id_m3_def, mat_vec3_def, mat_vec3_def, neg_v3_def, add_v3_def, add_v3_def]
   exact vec3_ext (by grind) (by grind) (by grind)
 
 /-- Spatial Wrench-Twist Power Frame Invariance: mechanical power `ω · τ + v · f` is invariant

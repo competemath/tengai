@@ -79,6 +79,10 @@ def hat3 (w : Vec3) : Mat3 :=
 def commutatorM3 (A B : Mat3) : Mat3 :=
   subM3 (mulM3 A B) (mulM3 B A)
 
+/-- Classical 3x3 cofactor adjugate matrix `adj(A) = [r2 × r3 | r3 × r1 | r1 × r2]^T`. -/
+def adjM3 (A : Mat3) : Mat3 :=
+  transposeM3 ⟨cross3 A.r2 A.r3, cross3 A.r3 A.r1, cross3 A.r1 A.r2⟩
+
 /-- Exact integer Euler-Rodrigues rotation matrix of a quaternion `q` (scale factor `s = normSqQ q`). -/
 def quatToMat3 (q : Quat) : Mat3 :=
   ⟨⟨q.w * q.w + q.x * q.x - q.y * q.y - q.z * q.z,
@@ -138,6 +142,8 @@ theorem det3_def (A : Mat3) :
 theorem hat3_def (w : Vec3) :
     hat3 w = ⟨⟨0, -w.z, w.y⟩, ⟨w.z, 0, -w.x⟩, ⟨-w.y, w.x, 0⟩⟩ := rfl
 theorem commutator_m3_def (A B : Mat3) : commutatorM3 A B = subM3 (mulM3 A B) (mulM3 B A) := rfl
+theorem adj_m3_def (A : Mat3) :
+    adjM3 A = transposeM3 ⟨cross3 A.r2 A.r3, cross3 A.r3 A.r1, cross3 A.r1 A.r2⟩ := rfl
 theorem quat_to_mat3_def (q : Quat) :
     quatToMat3 q =
       ⟨⟨q.w * q.w + q.x * q.x - q.y * q.y - q.z * q.z,
@@ -150,7 +156,7 @@ theorem quat_to_mat3_def (q : Quat) :
         2 * (q.y * q.z + q.w * q.x),
         q.w * q.w - q.x * q.x - q.y * q.y + q.z * q.z⟩⟩ := rfl
 
-attribute [irreducible] zeroM3 idM3 rotX90M3 rotY90M3 rotZ90M3 addM3 subM3 scaleM3 transposeM3 matVec3 mulM3 tr3 det3 hat3 commutatorM3 quatToMat3
+attribute [irreducible] zeroM3 idM3 rotX90M3 rotY90M3 rotZ90M3 addM3 subM3 scaleM3 transposeM3 matVec3 mulM3 tr3 det3 hat3 commutatorM3 adjM3 quatToMat3
 
 theorem mat3_ext {A B : Mat3} (h1 : A.r1 = B.r1) (h2 : A.r2 = B.r2) (h3 : A.r3 = B.r3) : A = B := by
   cases A; cases B; simp only [Mat3.mk.injEq]; exact ⟨h1, h2, h3⟩
@@ -298,6 +304,77 @@ theorem mul_id_m3_left (A : Mat3) : mulM3 idM3 A = A := by
     (vec3_ext (by grind) (by grind) (by grind))
     (vec3_ext (by grind) (by grind) (by grind))
     (vec3_ext (by grind) (by grind) (by grind))
+
+theorem mul_id_m3_right (A : Mat3) : mulM3 A idM3 = A := by
+  rw [id_m3_def, mul_m3_def]
+  exact mat3_ext
+    (vec3_ext (by grind) (by grind) (by grind))
+    (vec3_ext (by grind) (by grind) (by grind))
+    (vec3_ext (by grind) (by grind) (by grind))
+
+theorem transpose_transpose_m3 (A : Mat3) : transposeM3 (transposeM3 A) = A := by
+  rw [transpose_m3_def, transpose_m3_def]
+
+theorem det3_transpose (A : Mat3) : det3 (transposeM3 A) = det3 A := by
+  rw [transpose_m3_def, det3_def, det3_def]
+  grind
+
+theorem scale_m3_cancel_left {c : Int} (hc : c ≠ 0) {A B : Mat3}
+    (h : scaleM3 c A = scaleM3 c B) : A = B := by
+  have hr1 := congrArg Mat3.r1 h
+  have hr2 := congrArg Mat3.r2 h
+  have hr3 := congrArg Mat3.r3 h
+  rw [scale_m3_def, scale_m3_def] at hr1 hr2 hr3
+  exact mat3_ext
+    (vec3_ext
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.x hr1))
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.y hr1))
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.z hr1)))
+    (vec3_ext
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.x hr2))
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.y hr2))
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.z hr2)))
+    (vec3_ext
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.x hr3))
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.y hr3))
+      (Int.eq_of_mul_eq_mul_left hc (congrArg Vec3.z hr3)))
+
+/-- 3x3 Cramer-Cofactor Adjugate Identity: `A · adj(A) = det(A) · I_3` over `Int`. -/
+theorem mul_adj_m3_right (A : Mat3) : mulM3 A (adjM3 A) = scaleM3 (det3 A) idM3 := by
+  rw [adj_m3_def, cross3_def, cross3_def, cross3_def, transpose_m3_def, mul_m3_def, det3_def, scale_m3_def, id_m3_def]
+  exact mat3_ext
+    (vec3_ext (by grind) (by grind) (by grind))
+    (vec3_ext (by grind) (by grind) (by grind))
+    (vec3_ext (by grind) (by grind) (by grind))
+
+/-- Right Orthogonality of `ScaledSO3`: `R^T R = s^2 I_3` and `det3 R = s^3` (`0 < s`) imply `R R^T = s^2 I_3`
+    purely over `Int` via cofactor adjugate cancellation (no rational localization required). -/
+theorem scaled_so3_orth_right {R : Mat3} {s : Int} (hR : ScaledSO3 R s) :
+    mulM3 R (transposeM3 R) = scaleM3 (s * s) idM3 := by
+  have h1 : mulM3 (mulM3 (transposeM3 R) R) (adjM3 R) = scaleM3 (s * s) (adjM3 R) := by
+    rw [hR.orth_left, scale_m3_mul_left, mul_id_m3_left]
+  have h2 : mulM3 (mulM3 (transposeM3 R) R) (adjM3 R) = scaleM3 (s * s * s) (transposeM3 R) := by
+    rw [mul_m3_assoc, mul_adj_m3_right, hR.det_eq, scale_m3_mul_right, mul_id_m3_right]
+  have hadj : scaleM3 (s * s) (adjM3 R) = scaleM3 (s * s * s) (transposeM3 R) := h1.symm.trans h2
+  have h3 : mulM3 R (scaleM3 (s * s * s) (transposeM3 R)) = mulM3 R (scaleM3 (s * s) (adjM3 R)) := by
+    rw [hadj]
+  rw [scale_m3_mul_right, scale_m3_mul_right, mul_adj_m3_right, hR.det_eq] at h3
+  have hcomm : scaleM3 (s * s) (scaleM3 (s * s * s) idM3) = scaleM3 (s * s * s) (scaleM3 (s * s) idM3) := by
+    rw [scale_m3_def, scale_m3_def, scale_m3_def, scale_m3_def]
+    exact mat3_ext
+      (vec3_ext (by grind) (by grind) (by grind))
+      (vec3_ext (by grind) (by grind) (by grind))
+      (vec3_ext (by grind) (by grind) (by grind))
+  rw [hcomm] at h3
+  have hc : 0 < s * s * s := Int.mul_pos (Int.mul_pos hR.pos_scale hR.pos_scale) hR.pos_scale
+  exact scale_m3_cancel_left (Int.ne_of_gt hc) h3
+
+/-- `SO(3)` Group Inverse / Transpose Closure: `R ∈ ScaledSO3 R s ⟹ R^T ∈ ScaledSO3 R^T s`. -/
+theorem scaled_so3_transpose {R : Mat3} {s : Int} (hR : ScaledSO3 R s) :
+    ScaledSO3 (transposeM3 R) s :=
+  scaled_so3_intro hR.pos_scale
+    (by rw [transpose_transpose_m3]; exact scaled_so3_orth_right hR)
+    (by rw [det3_transpose]; exact hR.det_eq)
 
 theorem scaled_so3_mul {A B : Mat3} {sa sb : Int}
     (hA : ScaledSO3 A sa) (hB : ScaledSO3 B sb) :

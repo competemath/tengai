@@ -145,9 +145,10 @@ jobs:
           dune-cache: true
       - name: OCaml WARRANT independent kernel check (competemath/warrant, standard axioms only)
         run: |
+          export OPAMSWITCH="$GITHUB_WORKSPACE"
           git clone -q https://github.com/competemath/warrant "$RUNNER_TEMP/warrant"
           git -C "$RUNNER_TEMP/warrant" checkout -q "$WARRANT_COMMIT"
-          (cd "$RUNNER_TEMP/warrant" && opam install . --deps-only --yes && opam exec -- dune build bin/main.exe)
+          (cd "$RUNNER_TEMP/warrant" && opam install . --deps-only --yes --switch="$GITHUB_WORKSPACE" && opam exec --switch="$GITHUB_WORKSPACE" -- dune build bin/main.exe)
           warrant_bin="$RUNNER_TEMP/warrant/_build/default/bin/main.exe"
           printf '["propext", "Classical.choice", "Quot.sound"]\n' > "$RUNNER_TEMP/allowed-axioms.json"
           "$warrant_bin" --allow-axioms "$RUNNER_TEMP/allowed-axioms.json" --report "$RUNNER_TEMP/warrant-fx.json" "$RUNNER_TEMP/fx-head.ndjson"

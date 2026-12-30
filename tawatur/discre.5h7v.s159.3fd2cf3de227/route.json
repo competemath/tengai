@@ -1,0 +1,12 @@
+{
+  "id": "discre.5h7v.s159.3fd2cf3de227",
+  "primary_theorem": "Tengai.Robotics.passive_feedback_lyapunov",
+  "primary_module": "Tengai.Robotics.KinematicsPassivity",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.PassiveFeedbackViaParallel.passive_feedback_lyapunov",
+      "strategy": "Two-stage reduction: parallel port synthesis passive_port_parallel followed by skew-dissipation specialization"
+    }
+  ]
+}

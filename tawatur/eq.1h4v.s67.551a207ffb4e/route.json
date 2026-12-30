@@ -1,0 +1,17 @@
+{
+  "id": "eq.1h4v.s67.551a207ffb4e",
+  "primary_theorem": "Tengai.Physics.lorentz_boost_preserves_interval",
+  "primary_module": "Tengai.Physics.Relativity",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.LorentzIntervalViaInner.lorentz_boost_preserves_interval",
+      "strategy": "Diagonal specialization of bilinear Minkowski inner-product invariance lorentz_boost_preserves_inner(e, e)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.LorentzIntervalViaDopplerNull.lorentz_boost_preserves_interval",
+      "strategy": "Light-cone null coordinate factorization (ct - x)(ct + x) - y^2 - z^2 via doppler_null_product_invariance"
+    }
+  ]
+}

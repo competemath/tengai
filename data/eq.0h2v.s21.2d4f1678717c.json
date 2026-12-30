@@ -1,0 +1,7 @@
+{
+  "id": "eq.0h2v.s21.2d4f1678717c",
+  "name": "Tengai.Robotics.wrist_manipulability_eq_cross_sq",
+  "module": "Tengai.Robotics.SurgicalRCM",
+  "topic": "Robotics",
+  "tier": "pillar"
+}

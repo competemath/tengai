@@ -1,0 +1,17 @@
+{
+  "id": "dvd.0h1v.s95.7057dc5403e7",
+  "primary_theorem": "Tengai.Arithmetic.dvd_six_consec_prod",
+  "primary_module": "Tengai.Arithmetic.Modular",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.SixConsecChoose.dvd_six_consec_prod",
+      "strategy": "Integrality of binomial coefficient C(n+2, 3) via six_mul_choose_three_succ"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.SixConsecModEq.dvd_six_consec_prod",
+      "strategy": "Exhaustive mod-6 ring homomorphism ModEq 6 via mod_eq_mul and mod_eq_zero_to_dvd"
+    }
+  ]
+}

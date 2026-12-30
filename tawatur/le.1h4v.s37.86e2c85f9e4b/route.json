@@ -1,0 +1,17 @@
+{
+  "id": "le.1h4v.s37.86e2c85f9e4b",
+  "primary_theorem": "Tengai.Robotics.dcbf_forward_invariance",
+  "primary_module": "Tengai.Robotics.ControlBarrier",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.DCBFViaExpEnvelope.dcbf_forward_invariance",
+      "strategy": "Exponential lower retention envelope (s - a)^n * h(0) <= s^n * h(n) via dcbf_exponential_envelope and pow_int_pos"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.DCBFViaClampContraction.dcbf_forward_invariance",
+      "strategy": "Negative-part clamp deficit d(k) = clamp(-inf, 0) via ContractionTrajectory decay to zero"
+    }
+  ]
+}

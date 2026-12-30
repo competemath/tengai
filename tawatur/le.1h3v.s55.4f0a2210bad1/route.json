@@ -1,0 +1,17 @@
+{
+  "id": "le.1h3v.s55.4f0a2210bad1",
+  "primary_theorem": "Tengai.Robotics.lyapunov_finite_time_bound",
+  "primary_module": "Tengai.Robotics.ControlBarrier",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.LyapunovViaPortTelescope.lyapunov_finite_time_bound",
+      "strategy": "Forward-difference telescoping via KinematicsPassivity port_sum_telescope and port_sum_mono"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.LyapunovViaPassivePort.lyapunov_finite_time_bound",
+      "strategy": "Port-Hamiltonian reduction wrapping DiscreteLyapunov as a zero-supply PassivePort"
+    }
+  ]
+}

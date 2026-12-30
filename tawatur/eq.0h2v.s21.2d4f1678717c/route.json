@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s21.2d4f1678717c",
+  "primary_theorem": "Tengai.Robotics.wrist_manipulability_eq_cross_sq",
+  "primary_module": "Tengai.Robotics.SurgicalRCM",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.WristManipMat2GramDet.wrist_manipulability_eq_cross_sq",
+      "strategy": "2x2 Gram matrix determinant det2 [[a1.a1, a1.a2], [a2.a1, a2.a2]] via Matrices2 and binet_cauchy_three"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.WristManipPureQuat.wrist_manipulability_eq_cross_sq",
+      "strategy": "Pure quaternion rotor product norm ||q(a1)*q(a2)||^2 - (a1.a2)^2 via pure_quat_mul_eq_dot_cross"
+    }
+  ]
+}

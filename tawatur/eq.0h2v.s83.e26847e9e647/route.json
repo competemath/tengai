@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s83.e26847e9e647",
+  "primary_theorem": "Tengai.Combinatorics.hockey_stick_choose",
+  "primary_module": "Tengai.Combinatorics.Binomial",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.HockeyStickTelescope.hockey_stick_choose",
+      "strategy": "Nat telescoping sum teleDiffSum on f(i) = C(r+i+1, r+1) using choose_pos monotonicity"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.HockeyStickPortSumInt.hockey_stick_choose",
+      "strategy": "Signed Int telescoping via Robotics.portSum_telescope without Nat subtraction floors"
+    }
+  ]
+}

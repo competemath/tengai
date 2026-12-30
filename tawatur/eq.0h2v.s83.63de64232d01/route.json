@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s83.63de64232d01",
+  "primary_theorem": "Tengai.Geometry.parallelogram_law_three",
+  "primary_module": "Tengai.Geometry.Vec3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.Parallelogram3Bregman1D.parallelogram_law_three",
+      "strategy": "Coordinatewise 1D Bregman three-point polarization via Bounds.ConvexOptimization"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.Parallelogram3PureQuat.parallelogram_law_three",
+      "strategy": "Pure-imaginary quaternion norm polarization via vecToQuat, addQ, subQ, and normSqQ"
+    }
+  ]
+}

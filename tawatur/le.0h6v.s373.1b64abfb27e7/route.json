@@ -1,0 +1,17 @@
+{
+  "id": "le.0h6v.s373.1b64abfb27e7",
+  "primary_theorem": "Tengai.Bounds.cauchy_schwarz_three",
+  "primary_module": "Tengai.Bounds.HigherNorms",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.CS3ViaVec3Cross.cauchy_schwarz_three",
+      "strategy": "3D Euclidean geometry embedding into Geometry.Vec3 cauchy_schwarz_vec3"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.CS3ViaQuatPure.cauchy_schwarz_three",
+      "strategy": "Pure-imaginary quaternion product norm multiplicativity via Quaternions.norm_sq_mul_q"
+    }
+  ]
+}

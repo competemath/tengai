@@ -1,0 +1,17 @@
+{
+  "id": "ne.1h2v.s85.d1ef5f7544c2",
+  "primary_theorem": "Tengai.Bounds.sqrt_three_irrational_nat",
+  "primary_module": "Tengai.Bounds.HigherNorms",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.Sqrt3CoprimeMod3.sqrt_three_irrational_nat",
+      "strategy": "Coprime GCD reduction followed by mod-3 quadratic residue contradiction via sq_mod_three_cases"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.Sqrt3GaussianNine.sqrt_three_irrational_nat",
+      "strategy": "Gaussian sum-of-two-squares 3-adic valuation jump via sum_two_sq_dvd_three_imp_dvd_nine"
+    }
+  ]
+}

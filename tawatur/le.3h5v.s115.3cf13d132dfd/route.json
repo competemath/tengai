@@ -1,0 +1,16 @@
+{
+  "id": "le.3h5v.s115.3cf13d132dfd",
+  "primary": "Tengai.Bounds.fenchel_quad_gap_nonneg",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.FenchelMat2Bregman.fenchel_quad_gap_nonneg",
+      "method": "2x2 symmetric Gram determinant det2 ⟨a, c, c, b⟩ paired with Bregman completion on b"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.FenchelDiffSqNatAbs.fenchel_quad_gap_nonneg",
+      "method": "Division-free AM-GM difference-of-squares (U + V)^2 - (2W)^2 >= 0 via Gaussian natAbs squares"
+    }
+  ]
+}

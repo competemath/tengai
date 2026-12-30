@@ -1,0 +1,12 @@
+{
+  "id": "scaled.2h6v.s147.06cf94fa3199",
+  "primary_theorem": "Tengai.Physics.lorentz_boost_compose_params",
+  "primary_module": "Tengai.Physics.Relativity",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.LorentzComposeViaUnitTimeEvent.lorentz_boost_compose_params",
+      "strategy": "Geometric composition action on unit rest-frame clock e0 = (1,0,0,0) via lorentz_boost_compose_action and lorentz_boost_preserves_interval"
+    }
+  ]
+}

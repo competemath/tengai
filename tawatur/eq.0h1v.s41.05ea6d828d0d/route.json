@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h1v.s41.05ea6d828d0d",
+  "primary_theorem": "Tengai.Algebra.det2_fib_mat2_sq",
+  "primary_module": "Tengai.Algebra.Matrices2",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.FibMat2StepDet.det2_fib_mat2_sq",
+      "strategy": "Multiplicative step fibMat2(n+1) = Q * fibMat2(n) and det2_mul induction without cassini_int"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.FibMat2SympArea.det2_fib_mat2_sq",
+      "strategy": "2D symplectic form area preservation up to sign via Physics.Symplectic symp_form2_apply_mat2"
+    }
+  ]
+}

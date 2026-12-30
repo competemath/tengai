@@ -1,0 +1,16 @@
+{
+  "id": "le.1h3v.s57.54841f96fe9b",
+  "primary": "Tengai.Bounds.mpc_cumulative_cost_bound",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.MPCContraction.mpc_cumulative_cost_bound",
+      "method": "DiscreteGronwall unit-rate contraction envelope E(k) = val(k) + mpcStageSum(k)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.MPCPassivePort.mpc_cumulative_cost_bound",
+      "method": "Port-Hamiltonian zero-supply PassivePort energy balance bridge via teleop_passivity_energy_bound"
+    }
+  ]
+}

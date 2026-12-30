@@ -1,0 +1,7 @@
+{
+  "id": "le.3h5v.s113.4f70e0b09808",
+  "name": "Tengai.Robotics.surgical_plane_keepout_certificate",
+  "module": "Tengai.Robotics.SurgicalRCM",
+  "topic": "Robotics",
+  "tier": "pillar"
+}

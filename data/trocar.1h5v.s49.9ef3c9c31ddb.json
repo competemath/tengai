@@ -1,0 +1,7 @@
+{
+  "id": "trocar.1h5v.s49.9ef3c9c31ddb",
+  "name": "Tengai.Robotics.rcm_pivoting_always_safe",
+  "module": "Tengai.Robotics.SurgicalRCM",
+  "topic": "Robotics",
+  "tier": "pillar"
+}

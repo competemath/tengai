@@ -1,0 +1,17 @@
+{
+  "id": "trocar.1h5v.s49.9ef3c9c31ddb",
+  "primary_theorem": "Tengai.Robotics.rcm_pivoting_always_safe",
+  "primary_module": "Tengai.Robotics.SurgicalRCM",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.RCMSafeViaOnTrocarAxis.rcm_pivoting_always_safe",
+      "strategy": "Geometric collinearity certificate OnTrocarAxis lifted via on_trocar_axis_implies_safe"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.RCMSafeViaHat3Monotone.rcm_pivoting_always_safe",
+      "strategy": "so(3) skew-matrix hat3 annihilation at zero radius lifted via trocar_safe_monotone_rad"
+    }
+  ]
+}

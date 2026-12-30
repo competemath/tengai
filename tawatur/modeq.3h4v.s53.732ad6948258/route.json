@@ -1,0 +1,17 @@
+{
+  "id": "modeq.3h4v.s53.732ad6948258",
+  "primary_theorem": "Tengai.Arithmetic.crt_coprime_unique",
+  "primary_module": "Tengai.Arithmetic.Modular",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.CrtModValGcd.crt_coprime_unique",
+      "strategy": "Ordered difference divisibility in Nat.Coprime via mod_eq_val and mod_eq_of_eq"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.CrtEuclidQuotient.crt_coprime_unique",
+      "strategy": "Sequential quotient cancellation via coprime_dvd_of_dvd_mul_left and dvd_mod_zero"
+    }
+  ]
+}

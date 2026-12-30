@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h3v.s129.054cc0c55605",
+  "primary_theorem": "Tengai.Bounds.bregman_sq_three_point",
+  "primary_module": "Tengai.Bounds.ConvexOptimization",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.Bregman3PtVec3Axis.bregman_sq_three_point",
+      "strategy": "1D-to-3D isometric embedding onto e1V3 using Geometry.Vec3 norm_sq3_add_expand"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.Bregman3PtTranslationHuber.bregman_sq_three_point",
+      "strategy": "Translation invariance bregman_sq_shift(-y) paired with twice_huber_moreau_identity at delta=0"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h3v.s99.c85a7179e760",
+  "primary_theorem": "Tengai.Physics.euler_harm_energy_growth",
+  "primary_module": "Tengai.Physics.Symplectic",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.EulerGrowthViaMat2Det.euler_harm_energy_growth",
+      "strategy": "Linearized phase-space propagator matrix E = [[1, h], [-h*w^2, 1]] with amplification = det2(E)"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.EulerGrowthViaBregman3Pt.euler_harm_energy_growth",
+      "strategy": "Bregman three-point cross-term cancellation omega^2 * 2*q*(h*p) - 2*p*(h*omega^2*q) = 0"
+    }
+  ]
+}

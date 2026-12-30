@@ -6,6 +6,11 @@
       "file": "route-1.lean",
       "theorem": "Tawatur.CauchyQuad.cauchy_schwarz_two",
       "method": "Non-negative quadratic polynomial discriminant evaluated at t = -B / A"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.CauchyMat2Det.cauchy_schwarz_two",
+      "method": "2x2 conformal matrix determinant multiplicativity det2(M*N) = det2(M)*det2(N) + Bregman non-negativity"
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "id": "le.2h3v.s123.6144dd9b6433",
+  "primary_theorem": "Tengai.Bounds.discrete_gronwall_homog",
+  "primary_module": "Tengai.Bounds.DiscreteGronwall",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.GronwallHomogDirectInd.discrete_gronwall_homog",
+      "strategy": "Direct horizon induction via pow_int_zero, pow_int_succ, and non-negative base multiplication"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.GronwallHomogRetentionDual.discrete_gronwall_homog",
+      "strategy": "Order-reversed dual RetentionTrajectory on negated trajectory -u(k) via discrete_retention_lower_bound"
+    }
+  ]
+}

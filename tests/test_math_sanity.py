@@ -25,7 +25,9 @@ class MathSanityTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertGreaterEqual(r.stdout.count("[tengai:DISPROVED]"), 3, r.stdout)
+        self.assertGreaterEqual(r.stdout.count("[tengai:DISPROVED]"), 7, r.stdout)
+        self.assertGreaterEqual(r.stdout.count("[tengai:SEARCH]"), 3, r.stdout)
+        self.assertIn("[tengai?]", r.stdout)
 
 
 if __name__ == "__main__":

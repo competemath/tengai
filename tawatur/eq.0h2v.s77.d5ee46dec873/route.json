@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h2v.s77.d5ee46dec873",
+  "primary_theorem": "Tengai.Geometry.lagrange_vec3",
+  "primary_module": "Tengai.Geometry.Vec3",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.Lagrange3ViaPureQuat.lagrange_vec3",
+      "strategy": "Pure quaternion product norm multiplicativity via pure_quat_mul_eq_dot_cross and norm_sq_mul_q"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.Lagrange3ViaBinetCauchy.lagrange_vec3",
+      "strategy": "Coordinate-free Binet-Cauchy 4-vector contraction binet_cauchy_three(u, v, u, v)"
+    }
+  ]
+}

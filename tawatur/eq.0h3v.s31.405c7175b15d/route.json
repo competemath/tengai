@@ -1,0 +1,17 @@
+{
+  "id": "eq.0h3v.s31.405c7175b15d",
+  "primary_theorem": "Tengai.Physics.leapfrog_shadow_energy_conserved",
+  "primary_module": "Tengai.Physics.Symplectic",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.LeapfrogViaDriftKickFactor.leapfrog_shadow_energy_conserved",
+      "strategy": "Symplectic operator splitting S = Drift(h) * Kick(-h*w^2) via apply_phase_m2_comp and harmEnergy"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.LeapfrogViaSympFormArea.leapfrog_shadow_energy_conserved",
+      "strategy": "Symplectic 2-form bilinear representation h * H_tilde(z) = sympForm2(z, S*z) conserved by SL(2,Z) area invariance"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "and.1h4v.s81.3cfad18bfe92",
+  "primary": "Tengai.Robotics.tissue_rayleigh_sandwich",
+  "routes": [
+    {
+      "file": "route-1.lean",
+      "theorem": "Tawatur.TissueMat3DiagVirtualWork.tissue_rayleigh_sandwich",
+      "method": "3x3 diagonal stiffness matrix operator subM3 MK (scaleM3 kMin idM3) virtual work Bregman form"
+    },
+    {
+      "file": "route-2.lean",
+      "theorem": "Tawatur.TissueVirtualWallFenchel.tissue_rayleigh_sandwich",
+      "method": "Orthogonal passive virtual-fixture wall springs paired with Fenchel-Young diagonal duality"
+    }
+  ]
+}
